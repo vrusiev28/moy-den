@@ -3,7 +3,10 @@ import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+const base = '/moy-den/'
+
 export default defineConfig({
+  base,
   plugins: [
     react(),
     tailwindcss(),
@@ -15,20 +18,20 @@ export default defineConfig({
         short_name: 'Мой день',
         description: 'Личный планер: дневник, задачи, тренировки и колесо жизни',
         lang: 'ru',
-        start_url: '/',
-        scope: '/',
+        start_url: base,
+        scope: base,
         display: 'standalone',
         background_color: '#12100e',
         theme_color: '#12100e',
         icons: [
-          { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'pwa-512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'pwa-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: `${base}pwa-192.png`, sizes: '192x192', type: 'image/png' },
+          { src: `${base}pwa-512.png`, sizes: '512x512', type: 'image/png' },
+          { src: `${base}pwa-512.png`, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,ico}'],
-        navigateFallback: 'index.html',
+        navigateFallback: `${base}index.html`,
       },
     }),
   ],
