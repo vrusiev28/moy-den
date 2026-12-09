@@ -53,12 +53,20 @@ async function idb() {
 const META_KEY = 'meta'
 const BACKUP_KEY = 'moy-den-backup'
 
+/** Версия формата метки. Метки старой сборки 7c00140 (без v) могли «убежать» вперёд из-за пинг-понга вкладок. */
+const META_VERSION = 2
+
+const sameContent = (a: AppState, b: AppState) => JSON.stringify(a) === JSON.stringify(b)
+
 /** Метка сохранения: растёт при каждой записи, чтобы отличать более свежую копию. */
-type Meta = { rev: number; savedAt: number }
+type Meta = { v: number; rev: number; savedAt: number }
 type Snapshot = { state: AppState; meta: Meta | null }
 
 const isMeta = (value: unknown): value is Meta =>
-  !!value && typeof value === 'object' && typeof (value as Meta).rev === 'number'
+  !!value &&
+  typeof value === 'object' &&
+  typeof (value as Meta).rev === 'number' &&
+  (value as { v?: number }).v === META_VERSION
 
 /** Копия в localStorage пишется синхронно, поэтому переживает внезапное закрытие страницы. */
 type Backup = { state: unknown; meta: Meta }
@@ -66,9 +74,10 @@ type Backup = { state: unknown; meta: Meta }
 function readBackup(): Snapshot | null {
   try {
     const raw = JSON.parse(localStorage.getItem(BACKUP_KEY) ?? 'null') as Backup | null
-    if (raw && isMeta(raw.meta)) {
+    if (raw && typeof raw === 'object' && 'state' in raw) {
       const state = normalize(raw.state)
-      if (state) return { state, meta: raw.meta }
+      // Метка старого формата не учитывается при сравнении свежести, но сами данные читаются.
+      if (state) return { state, meta: isMeta(raw.meta) ? raw.meta : null }
     }
     // Старый запасной формат: сам объект состояния под ключом «moy-den».
     const legacy = normalize(JSON.parse(localStorage.getItem(DB) ?? 'null'))
@@ -125,6 +134,7 @@ export async function loadState(): Promise<AppState> {
   const stored = await readStored()
   if (stored) {
     lastRev = stored.meta?.rev ?? 0
+    lastSynced = stored.state
     return stored.state
   }
   return buildSeed(todayIso())
@@ -134,50 +144,134 @@ export type SaveResult = { ok: boolean; rev: number }
 
 /**
  * Сохранить состояние.
- * Синхронная часть (до первого await): проверить запасную копию и сразу записать новую в localStorage.
+ * Синхронная часть (до первого await): сразу записать копию в localStorage.
  * Поэтому данные сохраняются, даже если страница закроется сразу после изменения.
  * Затем запись уходит в IndexedDB.
- * Если в хранилище уже лежит более новая запись из другой вкладки, не перезаписываем её
- * и возвращаем эту более новую копию.
+ *
+ * Если в хранилище лежит запись другой вкладки:
+ *  - содержимое совпадает — ничего не пишем (нет «пинг-понга» между вкладками);
+ *  - эта вкладка ничего не меняла с момента последней синхронизации — берём чужую запись;
+ *  - эта вкладка что-то меняла — объединяем обе версии по id записей.
  */
-export async function saveState(state: AppState): Promise<SaveResult & { newer?: Snapshot }> {
+export async function saveState(state: AppState): Promise<SaveResult & { adopt?: AppState }> {
   const backup = readBackup()
   if (backup?.meta && backup.meta.rev > lastRev) {
-    return { ok: true, rev: lastRev, newer: backup }
+    if (sameContent(backup.state, state)) {
+      lastRev = backup.meta.rev
+      lastSynced = state
+      return { ok: true, rev: lastRev }
+    }
+    if (lastSynced && sameContent(lastSynced, state)) {
+      lastRev = backup.meta.rev
+      lastSynced = backup.state
+      return { ok: true, rev: lastRev, adopt: backup.state }
+    }
+    const merged = mergeStates(backup.state, state)
+    return writeAll(merged, backup.meta.rev, !sameContent(merged, state))
   }
-  const meta: Meta = { rev: lastRev + 1, savedAt: Date.now() }
+  if (backup && sameContent(backup.state, state) && backup.meta) {
+    lastSynced = state
+    return { ok: true, rev: lastRev }
+  }
+  return writeAll(state, Math.max(lastRev, backup?.meta?.rev ?? 0), false)
+}
+
+function writeAll(state: AppState, baseRev: number, adopt: boolean): Promise<SaveResult & { adopt?: AppState }> {
+  const meta: Meta = { v: META_VERSION, rev: baseRev + 1, savedAt: Date.now() }
   writeBackup(state, meta)
   lastRev = meta.rev
+  lastSynced = state
   try {
     localStorage.setItem(THEME_KEY, state.theme)
   } catch {
     /* ignore */
   }
-  let idbOk = false
+  return writeIdb(state, meta).then((idbOk) => {
+    let backupOk = false
+    try {
+      backupOk = localStorage.getItem(BACKUP_KEY) !== null
+    } catch {
+      /* ignore */
+    }
+    return { ok: idbOk || backupOk, rev: meta.rev, adopt: adopt ? state : undefined }
+  })
+}
+
+async function writeIdb(state: AppState, meta: Meta): Promise<boolean> {
   try {
     const database = await idb()
     const tx = database.transaction(STORE, 'readwrite')
-    const storedMeta = await tx.store.get(META_KEY)
-    if (isMeta(storedMeta) && storedMeta.rev > meta.rev) {
-      // Другая вкладка успела записать более новую версию в IndexedDB.
-      await tx.done
-      const raw = await database.get(STORE, KEY)
-      const newerState = normalize(raw)
-      return { ok: true, rev: meta.rev, newer: newerState ? { state: newerState, meta: storedMeta } : undefined }
-    }
     await Promise.all([tx.store.put(state, KEY), tx.store.put(meta, META_KEY)])
     await tx.done
-    idbOk = true
+    return true
   } catch {
     /* IndexedDB недоступна — копия в localStorage уже записана */
+    return false
   }
-  let backupOk = false
-  try {
-    backupOk = localStorage.getItem(BACKUP_KEY) !== null
-  } catch {
-    /* ignore */
+}
+
+/** Последнее состояние, общее для этой вкладки и хранилища. */
+let lastSynced: AppState | null = null
+
+/**
+ * Другая вкладка записала данные. Решить, что показать в этой вкладке.
+ * Возвращает новое состояние для этой вкладки или null, если менять нечего.
+ */
+export async function reconcileExternal(local: AppState): Promise<AppState | null> {
+  const stored = await readStored()
+  if (!stored?.meta || stored.meta.rev <= lastRev) return null
+  lastRev = stored.meta.rev
+  if (sameContent(stored.state, local)) {
+    lastSynced = local
+    return null
   }
-  return { ok: idbOk || backupOk, rev: meta.rev }
+  if (!lastSynced || sameContent(lastSynced, local)) {
+    lastSynced = stored.state
+    return stored.state
+  }
+  const merged = mergeStates(stored.state, local)
+  const meta: Meta = { v: META_VERSION, rev: stored.meta.rev + 1, savedAt: Date.now() }
+  writeBackup(merged, meta)
+  lastRev = meta.rev
+  lastSynced = merged
+  void writeIdb(merged, meta)
+  return sameContent(merged, local) ? null : merged
+}
+
+
+/**
+ * Объединить две версии состояния (эта вкладка и другая вкладка).
+ * Записи сопоставляются по id (или по дате). Если запись есть только в одной версии, она сохраняется.
+ * Если запись изменена в обеих, берётся версия этой вкладки (пользователь только что её менял).
+ * Удаления между вкладками не отслеживаются: удалённая в одной вкладке запись может вернуться из другой.
+ */
+function mergeList<T>(remote: T[], local: T[], key: (item: T) => string): T[] {
+  const localKeys = new Set(local.map(key))
+  const onlyRemote = remote.filter((item) => !localKeys.has(key(item)))
+  return [...local, ...onlyRemote]
+}
+
+const byId = (item: { id: string }) => item.id
+
+export function mergeStates(remote: AppState, local: AppState): AppState {
+  return {
+    ...local,
+    spheres: mergeList(remote.spheres, local.spheres, byId),
+    tasks: mergeList(remote.tasks, local.tasks, byId),
+    completions: mergeList(remote.completions, local.completions, (item) => `${item.taskId}|${item.date}`),
+    notes: mergeList(remote.notes, local.notes, (item) => item.date),
+    plans: mergeList(remote.plans, local.plans, byId),
+    sessions: mergeList(remote.sessions, local.sessions, byId),
+    weights: mergeList(remote.weights, local.weights, (item) => item.id || item.date),
+    funds: mergeList(remote.funds, local.funds, byId),
+    txs: mergeList(remote.txs, local.txs, byId),
+    split: mergeList(remote.split, local.split, (item) => item.fundId),
+    capital: mergeList(remote.capital, local.capital, byId),
+    capitalSnapshots: mergeList(remote.capitalSnapshots, local.capitalSnapshots, (item) => item.date),
+    healthDays: mergeList(remote.healthDays, local.healthDays, (item) => item.date),
+    healthWorkouts: mergeList(remote.healthWorkouts, local.healthWorkouts, byId),
+    pin: local.pin ?? remote.pin,
+  }
 }
 
 export function currentRev(): number {

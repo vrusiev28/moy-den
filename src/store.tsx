@@ -1,7 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { stampSnapshot } from './lib/capital.ts'
-import { BACKUP_STORAGE_KEY, currentRev, loadState, normalize, noteRev, readStored, requestPersistentStorage, saveState } from './db.ts'
+import { BACKUP_STORAGE_KEY, loadState, reconcileExternal, normalize, requestPersistentStorage, saveState } from './db.ts'
 import { applyTheme } from './lib/theme.ts'
 import { hashPin, isPinShape, randomSalt } from './lib/pin.ts'
 import { moscowHour, todayIso, weekdayMon1 } from './lib/dates.ts'
@@ -89,11 +89,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useLayoutEffect(() => {
     if (!state) return
     void saveState(state).then((result) => {
-      if (result.newer) {
-        // Другая вкладка сохранила более свежие данные — подхватываем их.
-        const incoming = result.newer
-        if (incoming.meta) noteRev(incoming.meta.rev)
-        setState((current) => (current === state ? incoming.state : current))
+      if (result.adopt) {
+        // В хранилище оказалась запись другой вкладки — берём её (или объединение с нашей).
+        const incoming = result.adopt
+        setState((current) => (current === state && current !== incoming ? incoming : current))
         return
       }
       if (result.ok) {
@@ -105,15 +104,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     })
   }, [state])
 
+  const stateNow = useRef<AppState | null>(null)
+  useLayoutEffect(() => {
+    stateNow.current = state
+  }, [state])
+
   // Другая вкладка или окно приложения сохранили данные — обновляем текущее окно.
   useEffect(() => {
     const pull = () => {
-      void readStored().then((stored) => {
-        if (!stored?.meta) return
-        if (stored.meta.rev <= currentRev()) return
-        noteRev(stored.meta.rev)
-        setState(stored.state)
-        applyTheme(stored.state.theme)
+      const local = stateNow.current
+      if (!local) return
+      void reconcileExternal(local).then((next) => {
+        if (!next) return
+        setState((current) => (current === local && current !== next ? next : current))
+        applyTheme(next.theme)
       })
     }
     const onStorage = (event: StorageEvent) => {
