@@ -9,6 +9,7 @@ import { useApp } from '../store.tsx'
 import type { Task } from '../types.ts'
 import { TaskForm } from '../components/TaskForm.tsx'
 import { TaskList, TaskRow } from '../components/TaskRow.tsx'
+import { FamilyEveningCard, HabitsCompact, ReflectionCard, ReviewPrompt, WhyCard } from '../components/GrowthCards.tsx'
 import { AffirmationsCard, Batteries, MainTasks, QuickAdd } from '../components/TodayBlocks.tsx'
 import { ChevronDown } from 'lucide-react'
 import { sphereKey } from '../lib/sphereKey.ts'
@@ -78,7 +79,7 @@ export function TodayPage() {
       {hasSeed ? (
         <div className="t-small flex items-center justify-between gap-3 rounded-inner bg-accent-soft px-4 py-2.5">
           <span>Показаны примеры. Свои записи не трогаются.</span>
-          <button type="button" className="min-h-9 shrink-0 font-bold text-accent" onClick={() => setAskWipe(true)}>
+          <button type="button" className="min-h-11 shrink-0 font-bold text-accent" onClick={() => setAskWipe(true)}>
             Убрать
           </button>
         </div>
@@ -98,15 +99,20 @@ export function TodayPage() {
         />
       </header>
 
+      <ReviewPrompt />
+      <ReflectionCard position="top" />
       <div className="rise" style={{ ['--i' as string]: 0 }}>
         <MainTasks onOpen={(task) => setEditing(task)} />
       </div>
       <div className="rise" style={{ ['--i' as string]: 1 }}>
         <AffirmationsCard />
       </div>
+      <FamilyEveningCard />
+      <WhyCard />
       <div className="rise" style={{ ['--i' as string]: 2 }}>
         <Batteries />
       </div>
+      <HabitsCompact />
 
       <section className="pt-3">
         <h2 className="t-h2 mb-2">Задачи</h2>
@@ -122,7 +128,7 @@ export function TodayPage() {
               data-sphere={sphereKey(sphere.id)}
               aria-pressed={sphereFilter === sphere.id}
               onClick={() => setSphereFilter(sphereFilter === sphere.id ? '' : sphere.id)}
-              className={`min-h-9 shrink-0 rounded-full px-3 text-sm font-semibold ${sphereFilter === sphere.id ? 'bg-s-tint text-s-ink ring-2 ring-s' : 'bg-bg2 text-ink2'}`}
+              className={`min-h-11 shrink-0 rounded-full px-3 text-sm font-semibold ${sphereFilter === sphere.id ? 'bg-s-tint text-s-ink ring-2 ring-s' : 'bg-bg2 text-ink2'}`}
             >
               <span className="inline-flex items-center gap-1.5"><SphereIcon id={sphere.id} emoji={sphere.icon} size={14} />{sphere.name}</span>
             </button>
@@ -173,6 +179,8 @@ export function TodayPage() {
           }
         />
       </section>
+
+      <ReflectionCard position="bottom" />
 
       <section className="pt-3">
         <button type="button" aria-expanded={noteOpen || note.length > 0} onClick={() => setNoteOpen((value) => !value)} className="t-card flex min-h-11 w-full items-center justify-between text-left">

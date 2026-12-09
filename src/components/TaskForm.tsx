@@ -28,6 +28,8 @@ export function TaskForm({
   const [weekdays, setWeekdays] = useState<number[]>(
     task?.recurring?.type === 'weekly' ? task.recurring.weekdays : [weekdayMon1(presetDate || today)],
   )
+  const [tag, setTag] = useState<'short' | 'long' | ''>(task?.tag ?? '')
+  const [goalId, setGoalId] = useState(task?.goalId ?? '')
   const [confirmDelete, setConfirmDelete] = useState(false)
 
   const save = () => {
@@ -45,6 +47,8 @@ export function TaskForm({
       done: task?.done ?? false,
       doneOn: task?.doneOn,
       createdAt: task?.createdAt ?? today,
+      tag: tag || undefined,
+      goalId: goalId || undefined,
       recurring:
         repeat === 'daily'
           ? { type: 'daily' }
@@ -106,6 +110,34 @@ export function TaskForm({
           ))}
         </div>
       </div>
+      <div className="mb-3" data-field="tag">
+        <div className="mb-1.5 text-xs font-medium text-muted">Когда делать</div>
+        <div className="flex flex-wrap gap-2">
+          {(
+            [
+              ['', 'Любое время'],
+              ['short', 'Короткая (в рабочее время)'],
+              ['long', 'На вечер / выходные'],
+            ] as const
+          ).map(([id, label]) => (
+            <Chip key={id || 'any'} active={tag === id} onClick={() => setTag(id)}>
+              {label}
+            </Chip>
+          ))}
+        </div>
+      </div>
+      {state.plan.quarterGoals.length > 0 ? (
+        <Field label="Цель квартала">
+          <select className="field" aria-label="Цель квартала" value={goalId} onChange={(event) => setGoalId(event.target.value)}>
+            <option value="">Без цели</option>
+            {state.plan.quarterGoals.map((goal) => (
+              <option key={goal.id} value={goal.id}>
+                {goal.title}
+              </option>
+            ))}
+          </select>
+        </Field>
+      ) : null}
       <Field label="Повтор">
         <select className="field" value={repeat} onChange={(event) => setRepeat(event.target.value as 'none' | 'daily' | 'weekly')}>
           <option value="none">Не повторять</option>
@@ -123,7 +155,7 @@ export function TaskForm({
                 key={label}
                 type="button"
                 onClick={() => setWeekdays((current) => (on ? current.filter((item) => item !== day) : [...current, day]))}
-                className={`grid size-10 place-items-center rounded-full text-sm ${on ? 'bg-ink text-paper' : 'border border-line'}`}
+                className={`grid size-11 place-items-center rounded-full text-sm ${on ? 'bg-ink text-bg' : 'bg-bg2 text-ink2'}`}
               >
                 {label}
               </button>

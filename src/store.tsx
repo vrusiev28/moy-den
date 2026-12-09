@@ -34,6 +34,8 @@ type StoreValue = {
   setName: (name: string) => void
   setStartWeight: (kg: number) => void
   setNote: (date: string, text: string) => void
+  /** Общий способ изменить данные (разделы «Рост»). */
+  mutate: (recipe: (current: AppState) => AppState) => void
   saveTask: (task: Task) => void
   deleteTask: (id: string) => void
   toggleTask: (id: string, date: string) => void
@@ -278,6 +280,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           if (!text.trim()) return { ...current, notes }
           return { ...current, notes: [...notes, { date, text: text.trim() }] }
         }),
+      mutate: update,
       saveTask: (task) =>
         update((current) => {
           const next = { ...task, seed: undefined }

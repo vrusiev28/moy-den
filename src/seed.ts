@@ -1,6 +1,7 @@
 import { addDays, dateOnWeekday, weekdayMon1 } from './lib/dates.ts'
 import { splitByPercent } from './lib/money.ts'
 import { buildCapitalSeed, buildHealthSeed } from './seedHealth.ts'
+import { applyStartRatings, baselineReview, defaultHabits, defaultPlan, defaultWhy } from './lib/growth.ts'
 import { emptyAffirm } from './lib/affirmations.ts'
 import { defaultGoals, defaultWallets, emptyRates } from './lib/wallets.ts'
 import type {
@@ -446,7 +447,7 @@ export function buildSeed(today: string): AppState {
   return {
     version: 2,
     profile: { name: 'Вадим', startWeight: 85 },
-    spheres: DEFAULT_SPHERES.map((sphere) => ({ ...sphere })),
+    spheres: applyStartRatings(DEFAULT_SPHERES.map((sphere) => ({ ...sphere }))),
     tasks: diary.tasks,
     completions: diary.completions,
     notes: diary.notes,
@@ -467,6 +468,14 @@ export function buildSeed(today: string): AppState {
     rates: emptyRates(),
     affirm: emptyAffirm(),
     mainPins: [],
+    habits: defaultHabits(),
+    reflections: [],
+    plan: defaultPlan(),
+    blog: { ideas: [], improve: '' },
+    reviews: [baselineReview()],
+    why: defaultWhy(),
+    timeLog: [],
+    familyEvenings: [],
     settings: { showSport: false },
   }
 }

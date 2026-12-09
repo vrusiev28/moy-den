@@ -127,7 +127,7 @@ function Card({ task, onOpen, onToggle }: { task: Task; onOpen: () => void; onTo
         <button
           type="button"
           aria-label="Перетащить"
-          className="mt-0.5 grid size-8 shrink-0 place-items-center text-muted"
+          className="grid size-11 shrink-0 place-items-center text-ink2"
           style={{ touchAction: 'none' }}
           {...listeners}
           {...attributes}
@@ -147,7 +147,7 @@ function Card({ task, onOpen, onToggle }: { task: Task; onOpen: () => void; onTo
               .join(' · ')}
           </div>
         </button>
-        <button type="button" aria-label={done ? 'Вернуть' : 'Готово'} onClick={onToggle} className="px-1 text-xs font-semibold text-accent">
+        <button type="button" aria-label={done ? 'Вернуть' : 'Готово'} onClick={onToggle} className="min-h-11 min-w-11 px-1 text-xs font-semibold text-accent">
           {done ? '↺' : '✓'}
         </button>
       </div>

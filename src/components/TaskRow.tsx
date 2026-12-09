@@ -46,7 +46,7 @@ export function TaskRow({
         onClick={onToggle}
         label={done ? `Вернуть: ${task.title}` : `Готово: ${task.title}`}
       />
-      <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left">
+      <button type="button" onClick={onOpen} className="min-h-11 min-w-0 flex-1 py-1 text-left">
         <div className="flex items-start gap-2">
           <span className="task-title t-card">{task.title}</span>
           {task.priority === 'high' ? <Flag size={14} className="mt-1 shrink-0 text-bad" aria-label="Высокий приоритет" /> : null}

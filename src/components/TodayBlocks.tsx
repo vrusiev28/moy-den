@@ -108,6 +108,7 @@ export function MainTasks({ onOpen }: { onOpen: (task: Task) => void }) {
         {tasks.map((task) => {
           const done = isDoneOn(state.completions, task, today)
           const sphere = state.spheres.find((item) => item.id === task.sphereId)
+          const goal = state.plan.quarterGoals.find((item) => item.id === task.goalId)
           return (
             <div
               key={task.id}
@@ -128,13 +129,14 @@ export function MainTasks({ onOpen }: { onOpen: (task: Task) => void }) {
                     {sphere?.name ?? ''}
                     {task.time ? ` · ${task.time}` : ''}
                   </span>
+                  {goal ? <span className="t-cap block text-ink2">Цель: {goal.title}</span> : null}
                 </button>
                 <button type="button" aria-label={`Убрать из главных: ${task.title}`} className="-mr-2 grid size-11 place-items-center text-ink3" onClick={() => unpinMain(task.id, today)}>
                   <X size={16} />
                 </button>
               </div>
               {!done ? (
-                <button type="button" className="t-cap ml-[52px] flex min-h-8 items-center gap-1 font-bold text-accent" onClick={() => carryMainToTomorrow(task.id, today)}>
+                <button type="button" className="t-cap ml-[52px] flex min-h-11 items-center gap-1 font-bold text-accent" onClick={() => carryMainToTomorrow(task.id, today)}>
                   Перенести на завтра <ArrowRight size={12} />
                 </button>
               ) : null}
@@ -156,7 +158,7 @@ export function MainTasks({ onOpen }: { onOpen: (task: Task) => void }) {
             <>
               <QuickAdd placeholder="Новая главная задача" label="Добавить главную задачу" onAdd={(title, sphereId) => addMainTask(title, sphereId, today)} />
               {candidates.length > 0 ? (
-                <button type="button" className="t-small mt-3 min-h-9 font-bold text-accent" onClick={() => setPick(true)}>
+                <button type="button" className="t-small mt-3 min-h-11 font-bold text-accent" onClick={() => setPick(true)}>
                   Выбрать из задач на сегодня ({candidates.length})
                 </button>
               ) : null}
@@ -270,15 +272,15 @@ export function AffirmationsCard() {
             if (!done) setOpen(false)
           }}
           aria-pressed={done}
-          className={`t-cap flex h-9 items-center gap-1 rounded-full px-4 font-bold transition-transform active:scale-95 ${done ? 'bg-accent text-on-accent' : 'bg-accent text-on-accent'}`}
+          className={`t-cap flex h-11 items-center gap-1 rounded-full px-4 font-bold transition-transform active:scale-95 ${done ? 'bg-accent text-on-accent' : 'bg-accent text-on-accent'}`}
         >
           <Check className="size-4" strokeWidth={3} /> {done ? 'Записал и прочитал' : 'Записал и прочитал?'}
         </button>
-        <button type="button" className="t-cap min-h-9 font-bold text-accent" onClick={() => setAdding((value) => !value)}>
+        <button type="button" className="t-cap min-h-11 font-bold text-accent" onClick={() => setAdding((value) => !value)}>
           Добавить свою
         </button>
         {state.affirm.custom.length > 0 ? (
-          <button type="button" className="t-cap min-h-9 font-bold text-accent" onClick={() => setManage((value) => !value)}>
+          <button type="button" className="t-cap min-h-11 font-bold text-accent" onClick={() => setManage((value) => !value)}>
             Мои ({state.affirm.custom.length})
           </button>
         ) : null}
@@ -305,7 +307,7 @@ export function AffirmationsCard() {
           {state.affirm.custom.map((item) => (
             <li key={item.id} className="flex items-center justify-between gap-2 text-ink2">
               <span>{item.text}</span>
-              <button type="button" className="min-h-9 text-bad" aria-label={`Удалить: ${item.text}`} onClick={() => deleteAffirmation(item.id)}>
+              <button type="button" className="min-h-11 text-bad" aria-label={`Удалить: ${item.text}`} onClick={() => deleteAffirmation(item.id)}>
                 убрать
               </button>
             </li>
@@ -330,7 +332,7 @@ export function Batteries() {
     <section data-block="batteries" className="rounded-card bg-surface p-5 shadow-card">
       <div className="flex items-baseline justify-between">
         <h2 className="t-h2">Цели</h2>
-        <Link to="/finance" className="t-small flex min-h-8 items-center gap-1 font-semibold text-ink2">
+        <Link to="/finance" className="t-small flex min-h-11 items-center gap-1 font-semibold text-ink2">
           Все <Lock size={12} /> <ChevronRight size={14} />
         </Link>
       </div>

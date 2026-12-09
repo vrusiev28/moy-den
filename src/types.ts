@@ -274,6 +274,58 @@ export type PinRecord = {
 
 export type ThemeChoice = 'light' | 'dark' | 'system'
 
+/** Привычка с отметками по дням и целью на период (например, 90 дней). */
+export type Habit = {
+  id: string
+  name: string
+  /** Сколько дней из периода нужно выполнить (например, 80 из 90). */
+  goalDays: number
+  periodStart: string
+  periodEnd: string
+  /** Даты, когда привычка выполнена. */
+  days: string[]
+  sphereId?: string
+}
+
+/** Вечерняя рефлексия за день. */
+export type Reflection = {
+  date: string
+  win: string
+  learned: string
+  thanks: string[]
+  score: number
+}
+
+export type QuarterGoal = { id: string; title: string; sphereId?: string; done?: boolean }
+export type WeekItem = { id: string; text: string; done: boolean }
+
+/** Каскад целей: 9 лет → год → квартал → неделя → главные задачи дня. */
+export type Plan = {
+  nine: string
+  year: string
+  quarterTitle: string
+  quarterStart: string
+  quarterEnd: string
+  quarterGoals: QuarterGoal[]
+  weeks: { weekStart: string; items: WeekItem[] }[]
+}
+
+export type IdeaStatus = 'idea' | 'shot' | 'published'
+export type BlogIdea = { id: string; text: string; status: IdeaStatus; createdAt: string }
+export type Blog = { ideas: BlogIdea[]; improve: string }
+
+/** Воскресный разбор: оценки шести сфер, итог и три главных дела на неделю. */
+export type WeeklyReview = {
+  weekStart: string
+  date: string
+  ratings: Record<string, number>
+  note: string
+  focus: string[]
+}
+
+export type Why = { text: string; values: string[]; seenOn: string }
+export type TimeEntry = { id: string; date: string; sphereId: string; minutes: number }
+
 export type AppState = {
   version: 2
   profile: { name: string; startWeight: number }
@@ -298,6 +350,15 @@ export type AppState = {
   rates: Rates
   affirm: AffirmationState
   mainPins: MainPin[]
+  habits: Habit[]
+  reflections: Reflection[]
+  plan: Plan
+  blog: Blog
+  reviews: WeeklyReview[]
+  why: Why
+  timeLog: TimeEntry[]
+  /** Даты «Семейных вечеров», которые провели. */
+  familyEvenings: string[]
   settings: Settings
 }
 

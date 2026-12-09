@@ -1,6 +1,13 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Shell } from './components/Shell.tsx'
 import { BoardPage } from './pages/BoardPage.tsx'
+import { BlogPage } from './pages/BlogPage.tsx'
+import { GoalsCascadePage } from './pages/GoalsCascadePage.tsx'
+import { HabitsPage } from './pages/HabitsPage.tsx'
+import { ReflectionPage } from './pages/ReflectionPage.tsx'
+import { ReviewPage } from './pages/ReviewPage.tsx'
+import { TimePage } from './pages/TimePage.tsx'
+import { WhyPage } from './pages/WhyPage.tsx'
 import { CalendarPage } from './pages/CalendarPage.tsx'
 import { FinancePage } from './pages/FinancePage.tsx'
 import { HealthPage } from './pages/HealthPage.tsx'
@@ -23,7 +30,13 @@ export default function App() {
             <Route path="/board" element={<BoardPage />} />
             <Route path="/workouts" element={<SportGate />} />
             <Route path="/more" element={<MorePage />} />
-            <Route path="/growth" element={<WheelPage />} />
+            <Route path="/growth" element={<HabitsPage />} />
+            <Route path="/growth/goals" element={<GoalsCascadePage />} />
+            <Route path="/growth/reflect" element={<ReflectionPage />} />
+            <Route path="/growth/blog" element={<BlogPage />} />
+            <Route path="/growth/review" element={<ReviewPage />} />
+            <Route path="/growth/time" element={<TimePage />} />
+            <Route path="/growth/why" element={<WhyPage />} />
             <Route path="/wheel" element={<WheelPage />} />
             <Route path="/stats" element={<StatsPage />} />
             <Route path="/settings" element={<SettingsPage />} />

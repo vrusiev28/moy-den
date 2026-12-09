@@ -147,7 +147,7 @@ function WalletForm({ wallet, onClose }: { wallet: Wallet | null; onClose: () =>
                 key={item}
                 type="button"
                 onClick={() => setKind(item)}
-                className={`rounded-full border px-3 py-1.5 text-sm ${kind === item ? 'border-ink bg-ink text-paper' : 'border-line'}`}
+                className={`min-h-11 rounded-full border px-3.5 py-1.5 text-sm ${kind === item ? 'border-ink bg-ink text-paper' : 'border-line'}`}
               >
                 {KIND_LABELS[item]}
               </button>
@@ -171,7 +171,7 @@ function WalletForm({ wallet, onClose }: { wallet: Wallet | null; onClose: () =>
           <Field label="Валюта">
             <div className="flex gap-2">
               {(['RUB', 'USD'] as const).map((item) => (
-                <button key={item} type="button" onClick={() => setCurrency(item)} className={`rounded-full border px-4 py-1.5 text-sm ${currency === item ? 'border-ink bg-ink text-paper' : 'border-line'}`}>
+                <button key={item} type="button" onClick={() => setCurrency(item)} className={`min-h-11 rounded-full border px-4 py-1.5 text-sm ${currency === item ? 'border-ink bg-ink text-paper' : 'border-line'}`}>
                   {item === 'RUB' ? 'Рубли ₽' : 'Доллары $'}
                 </button>
               ))}

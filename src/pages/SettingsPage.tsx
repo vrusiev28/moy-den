@@ -128,7 +128,7 @@ export function SettingsPage() {
       </div>
 
       <Link to="/finance" className="mt-6 flex items-center gap-3 rounded-card bg-surface shadow-card px-4 py-4">
-        <span className="grid size-10 place-items-center rounded-2xl bg-paper">
+        <span className="grid size-11 place-items-center rounded-2xl bg-paper">
           <Lock size={18} />
         </span>
         <span>

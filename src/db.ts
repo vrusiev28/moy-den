@@ -4,6 +4,7 @@ import type { AppState, ThemeChoice } from './types.ts'
 import { todayIso } from './lib/dates.ts'
 import { emptyAffirm } from './lib/affirmations.ts'
 import { defaultGoals, defaultWallets, emptyRates } from './lib/wallets.ts'
+import { applyStartRatings, baselineReview, defaultHabits, defaultPlan, defaultWhy } from './lib/growth.ts'
 
 const DB = 'moy-den'
 const STORE = 'kv'
@@ -25,7 +26,6 @@ export function normalize(raw: unknown): AppState | null {
       name: value.profile?.name?.trim() || 'Вадим',
       startWeight: typeof value.profile?.startWeight === 'number' ? value.profile.startWeight : 85,
     },
-    spheres: value.spheres,
     tasks: value.tasks,
     completions: value.completions ?? [],
     notes: value.notes ?? [],
@@ -49,7 +49,7 @@ export function normalize(raw: unknown): AppState | null {
  * Поля, которых нет в старых сохранениях, заполняются значениями по умолчанию.
  * Старые данные при этом не меняются: ничего не удаляется.
  */
-function migrateNew(value: Partial<AppState>): Pick<AppState, 'wallets' | 'goals' | 'rates' | 'affirm' | 'mainPins' | 'settings'> {
+function migrateNew(value: Partial<AppState>): Pick<AppState, 'wallets' | 'goals' | 'rates' | 'affirm' | 'mainPins' | 'settings' | 'habits' | 'reflections' | 'plan' | 'blog' | 'reviews' | 'why' | 'timeLog' | 'familyEvenings' | 'spheres'> {
   const funds = value.funds ?? []
   const baseRates = emptyRates()
   const rates = value.rates && typeof value.rates === 'object' ? { ...baseRates, ...value.rates } : baseRates
@@ -58,7 +58,19 @@ function migrateNew(value: Partial<AppState>): Pick<AppState, 'wallets' | 'goals
   const have = new Set(wallets.map((wallet) => wallet.id))
   const missingBase = Array.isArray(value.wallets) ? [] : defaultWallets().filter((wallet) => !have.has(wallet.id))
   const affirm = value.affirm && typeof value.affirm === 'object' ? value.affirm : emptyAffirm()
+  const firstGrowth = !Array.isArray(value.reviews)
+  const plan = value.plan && typeof value.plan === 'object' ? { ...defaultPlan(), ...value.plan } : defaultPlan()
+  const why = value.why && typeof value.why === 'object' ? { ...defaultWhy(), ...value.why } : defaultWhy()
   return {
+    spheres: firstGrowth ? applyStartRatings(value.spheres ?? []) : (value.spheres ?? []),
+    habits: Array.isArray(value.habits) ? value.habits : defaultHabits(),
+    reflections: Array.isArray(value.reflections) ? value.reflections : [],
+    plan: { ...plan, quarterGoals: plan.quarterGoals ?? [], weeks: plan.weeks ?? [] },
+    blog: value.blog && typeof value.blog === 'object' ? { ideas: value.blog.ideas ?? [], improve: value.blog.improve ?? '' } : { ideas: [], improve: '' },
+    reviews: Array.isArray(value.reviews) ? value.reviews : [baselineReview()],
+    why: { ...why, values: [...(why.values ?? []), '', '', '', '', ''].slice(0, 5) },
+    timeLog: Array.isArray(value.timeLog) ? value.timeLog : [],
+    familyEvenings: Array.isArray(value.familyEvenings) ? value.familyEvenings : [],
     wallets: [...wallets, ...missingBase],
     goals: Array.isArray(value.goals) ? value.goals : defaultGoals(funds),
     rates: { ...rates, coins: rates.coins ?? {}, manualCoins: rates.manualCoins ?? {} },
@@ -301,6 +313,14 @@ export function mergeStates(remote: AppState, local: AppState): AppState {
     healthDays: mergeList(remote.healthDays, local.healthDays, (item) => item.date),
     healthWorkouts: mergeList(remote.healthWorkouts, local.healthWorkouts, byId),
     pin: local.pin ?? remote.pin,
+    habits: mergeHabits(remote.habits, local.habits),
+    reflections: mergeList(remote.reflections, local.reflections, (item) => item.date),
+    reviews: mergeList(remote.reviews, local.reviews, (item) => item.weekStart),
+    timeLog: mergeList(remote.timeLog, local.timeLog, byId),
+    familyEvenings: [...new Set([...local.familyEvenings, ...remote.familyEvenings])].sort(),
+    blog: { ideas: mergeList(remote.blog.ideas, local.blog.ideas, byId), improve: local.blog.improve || remote.blog.improve },
+    plan: { ...local.plan, quarterGoals: mergeList(remote.plan.quarterGoals, local.plan.quarterGoals, byId), weeks: mergeList(remote.plan.weeks, local.plan.weeks, (item) => item.weekStart) },
+    why: { text: local.why.text || remote.why.text, values: local.why.values.map((value, i) => value || remote.why.values[i] || ''), seenOn: local.why.seenOn > remote.why.seenOn ? local.why.seenOn : remote.why.seenOn },
     wallets: mergeList(remote.wallets, local.wallets, byId),
     goals: mergeList(remote.goals, local.goals, byId),
     mainPins: mergeList(remote.mainPins, local.mainPins, (item) => `${item.date}|${item.taskId}`),
@@ -329,4 +349,13 @@ export function requestPersistentStorage(): void {
   } catch {
     /* ignore */
   }
+}
+
+/** Отметки привычки из двух вкладок объединяются (даты складываются), остальное берётся из локальной копии. */
+function mergeHabits(remote: AppState['habits'], local: AppState['habits']): AppState['habits'] {
+  const merged = mergeList(remote, local, byId)
+  return merged.map((habit) => {
+    const other = remote.find((item) => item.id === habit.id)
+    return other ? { ...habit, days: [...new Set([...habit.days, ...other.days])].sort() } : habit
+  })
 }

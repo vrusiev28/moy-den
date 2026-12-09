@@ -38,7 +38,7 @@ export function CalendarPage() {
     <div data-screen="calendar">
       <div className="mb-3 flex items-center justify-between gap-2">
         <h1 className="t-title">Календарь</h1>
-        <button type="button" className="text-sm font-semibold text-accent" onClick={() => setCursor(today)}>
+        <button type="button" className="min-h-11 text-sm font-semibold text-accent" onClick={() => setCursor(today)}>
           Сегодня
         </button>
       </div>
@@ -52,11 +52,11 @@ export function CalendarPage() {
         ]}
       />
       <div className="mt-3 flex items-center justify-between">
-        <button type="button" aria-label="Назад" className="grid size-10 place-items-center rounded-full border border-line" onClick={() => shift(-1)}>
+        <button type="button" aria-label="Назад" className="grid size-11 place-items-center rounded-full border border-line" onClick={() => shift(-1)}>
           <ChevronLeft size={18} />
         </button>
         <div className="text-sm font-semibold">{capFirst(view === 'month' ? formatMonth(cursor) : formatLong(cursor))}</div>
-        <button type="button" aria-label="Вперёд" className="grid size-10 place-items-center rounded-full border border-line" onClick={() => shift(1)}>
+        <button type="button" aria-label="Вперёд" className="grid size-11 place-items-center rounded-full border border-line" onClick={() => shift(1)}>
           <ChevronRight size={18} />
         </button>
       </div>
@@ -73,7 +73,7 @@ export function CalendarPage() {
                 setCursor(day)
                 document.getElementById(`day-${day}`)?.scrollIntoView({ inline: 'start', block: 'nearest', behavior: 'smooth' })
               }}
-              className={cx('rounded-2xl px-1 py-2 text-center', selected ? 'bg-ink text-paper' : 'bg-surface', day === today && !selected && 'ring-1 ring-accent')}
+              className={cx('min-h-11 rounded-2xl px-1 py-2.5 text-center', selected ? 'bg-ink text-bg' : 'bg-surface', day === today && !selected && 'ring-1 ring-accent')}
             >
               <div className="text-[10px] uppercase">{WEEKDAYS[weekdayMon1(day) - 1]}</div>
               <div className="font-semibold">{Number(day.slice(8))}</div>
@@ -97,7 +97,7 @@ export function CalendarPage() {
                   <div className="text-xs text-muted">{capFirst(formatWeekday(day))}</div>
                   <div className="font-semibold">{formatShort(day)}</div>
                 </button>
-                <button type="button" className="text-sm font-semibold text-accent" onClick={() => openNew(day)}>
+                <button type="button" className="min-h-11 text-sm font-semibold text-accent" onClick={() => openNew(day)}>
                   Добавить
                 </button>
               </div>

@@ -19,7 +19,7 @@ export function IconButton({
       type="button"
       aria-label={label}
       onClick={onClick}
-      className="grid size-10 place-items-center rounded-full text-ink hover:bg-paper"
+      className="grid size-11 place-items-center rounded-full text-ink hover:bg-paper"
     >
       {children}
     </button>
@@ -178,7 +178,7 @@ export function Segmented<T extends string>({
           type="button"
           onClick={() => onChange(option.id)}
           className={cx(
-            'min-h-9 rounded-full px-2 py-2 text-sm font-semibold transition-colors duration-200',
+            'min-h-11 rounded-full px-2 py-2 text-sm font-semibold transition-colors duration-200',
             value === option.id ? 'bg-surface text-ink shadow-card' : 'text-ink2',
           )}
         >
@@ -249,7 +249,7 @@ export function Chip({ active, children, onClick }: { active?: boolean; children
       type="button"
       onClick={onClick}
       className={cx(
-        'rounded-full px-3.5 py-2 text-sm font-semibold transition-colors',
+        'min-h-11 rounded-full px-4 py-2 text-sm font-semibold transition-colors',
         active ? 'bg-ink text-bg' : 'bg-bg2 text-ink2',
       )}
     >
@@ -335,7 +335,7 @@ export function LabeledBattery({
     </>
   )
   return onClick ? (
-    <button type="button" onClick={onClick} className="block w-full text-left active:scale-[.97]" style={{ transition: 'transform 120ms ease-out' }}>
+    <button type="button" onClick={onClick} className="block min-h-11 w-full text-left active:scale-[.97]" style={{ transition: 'transform 120ms ease-out' }}>
       {body}
     </button>
   ) : (
@@ -383,7 +383,7 @@ export function SpherePicker({
             onClick={() => onChange(sphere.id)}
             data-sphere={sphereKey(sphere.id)}
             className={cx(
-              'min-h-9 rounded-full px-3 font-semibold transition-colors',
+              'min-h-11 rounded-full px-3 font-semibold transition-colors',
               compact ? 'py-1 text-xs' : 'py-1.5 text-sm',
               on ? 'bg-s-tint text-s-ink ring-2 ring-s' : 'bg-bg2 text-ink2',
             )}

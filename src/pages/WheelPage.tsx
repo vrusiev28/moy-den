@@ -226,7 +226,7 @@ function NewSphere({ onSave, onClose }: { onSave: (sphere: Sphere) => void; onCl
       </Field>
       <div className="mb-3 flex flex-wrap gap-2">
         {SPHERE_COLORS.map((item) => (
-          <button key={item} type="button" className="size-8 rounded-full" style={{ background: item, outline: color === item ? '2px solid var(--ink)' : 'none' }} onClick={() => setColor(item)} />
+          <button key={item} type="button" className="size-11 rounded-full" style={{ background: item, outline: color === item ? '2px solid var(--ink)' : 'none' }} onClick={() => setColor(item)} />
         ))}
       </div>
       <div className="flex gap-2">

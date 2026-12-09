@@ -2,8 +2,15 @@ import { useEffect, useRef } from 'react'
 import { NavLink } from 'react-router-dom'
 import { cx } from '../lib/format.ts'
 
-export const GROWTH_TABS = [
-  { to: "/growth", label: "Колесо", end: false },
+const GROWTH_TABS = [
+  { to: '/growth', label: 'Привычки', end: true },
+  { to: '/growth/goals', label: 'Цели', end: false },
+  { to: '/growth/reflect', label: 'Итог дня', end: false },
+  { to: '/growth/blog', label: 'Блог', end: false },
+  { to: '/wheel', label: 'Колесо', end: false },
+  { to: '/growth/review', label: 'Разбор', end: false },
+  { to: '/growth/time', label: 'Время', end: false },
+  { to: '/growth/why', label: 'Зачем', end: false },
   { to: '/stats', label: 'Прогресс', end: false },
 ]
 
@@ -22,7 +29,7 @@ export function GrowthTabs() {
           end={tab.end}
           className={({ isActive }) =>
             cx(
-              't-small flex min-h-10 shrink-0 items-center rounded-full px-4 font-semibold transition-colors',
+              't-small flex min-h-11 shrink-0 items-center rounded-full px-4 font-semibold transition-colors',
               isActive ? 'bg-ink text-bg' : 'bg-bg2 text-ink2',
             )
           }

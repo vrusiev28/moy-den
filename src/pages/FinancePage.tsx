@@ -188,10 +188,10 @@ function Dashboard({ onChangePin }: { onChangePin: () => void }) {
           <h1 className="t-title mt-2">Финансы</h1>
         </div>
         <div className="flex gap-2">
-          <button type="button" aria-label={hidden ? 'Показать суммы' : 'Скрыть суммы'} className="grid size-10 place-items-center rounded-full border border-line bg-surface" onClick={toggleAmounts}>
+          <button type="button" aria-label={hidden ? 'Показать суммы' : 'Скрыть суммы'} className="grid size-11 place-items-center rounded-full border border-line bg-surface" onClick={toggleAmounts}>
             {hidden ? <Eye size={18} /> : <EyeOff size={18} />}
           </button>
-          <button type="button" aria-label="Закрыть раздел" className="grid size-10 place-items-center rounded-full border border-line bg-surface" onClick={lockFinance}>
+          <button type="button" aria-label="Закрыть раздел" className="grid size-11 place-items-center rounded-full border border-line bg-surface" onClick={lockFinance}>
             <Lock size={18} />
           </button>
         </div>
@@ -508,7 +508,7 @@ function CategoryChips({ list, value, onChange }: { list: string[]; value: strin
           role="radio"
           aria-checked={value === item}
           onClick={() => onChange(item)}
-          className={`rounded-full border px-3 py-1.5 text-sm ${value === item ? 'border-ink bg-ink text-paper' : 'border-line'}`}
+          className={`min-h-11 rounded-full border px-3.5 py-1.5 text-sm ${value === item ? 'border-ink bg-ink text-paper' : 'border-line'}`}
         >
           {item}
         </button>
@@ -684,7 +684,7 @@ function FundForm({
       <Field label="Цель, ₽ (необязательно)"><input className="field" inputMode="decimal" value={goal} onChange={(event) => setGoal(event.target.value)} /></Field>
       <div className="mb-3 flex flex-wrap gap-2">
         {SPHERE_COLORS.map((item) => (
-          <button key={item} type="button" className="size-8 rounded-full" style={{ background: item, outline: color === item ? '2px solid var(--ink)' : 'none' }} onClick={() => setColor(item)} />
+          <button key={item} type="button" className="size-11 rounded-full" style={{ background: item, outline: color === item ? '2px solid var(--ink)' : 'none' }} onClick={() => setColor(item)} />
         ))}
       </div>
       {error ? <p className="mb-2 text-sm text-bad">{error}</p> : null}

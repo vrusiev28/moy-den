@@ -3,13 +3,15 @@ import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, Ref
 import { compactNumber, formatKg, formatMoney, formatShort } from '../lib/format.ts'
 
 function useChartInk() {
-  const [colors, setColors] = useState({ tick: '#73685f', grid: '#e3d8cb' })
+  const [colors, setColors] = useState({ tick: '#6B6259', grid: '#E9E1D7', spheres: {} as Record<string, string>, accent: '#B94D23' })
   useEffect(() => {
     const read = () => {
       const style = getComputedStyle(document.documentElement)
       setColors({
-        tick: style.getPropertyValue('--muted').trim() || '#73685f',
+        tick: style.getPropertyValue('--ink-2').trim() || '#73685f',
         grid: style.getPropertyValue('--line').trim() || '#e3d8cb',
+        accent: style.getPropertyValue('--accent').trim() || '#B94D23',
+        spheres: Object.fromEntries(['biz', 'fin', 'hlt', 'fam', 'grw', 'spi'].map((key) => [key, style.getPropertyValue(`--${key}`).trim()])),
       })
     }
     read()
@@ -211,6 +213,53 @@ export function MetricChart({ data, name, color }: { data: { label: string; valu
           <YAxis width={40} domain={['dataMin - 1', 'dataMax + 1']} tick={{ fill: tick, fontSize: 11 }} axisLine={false} tickLine={false} />
           <Tooltip contentStyle={tipStyle} formatter={(value) => [String(value ?? 0), name]} />
           <Line type="linear" dataKey="value" name={name} stroke={color} strokeWidth={2.4} dot={{ r: 2 }} connectNulls isAnimationActive={false} />
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  )
+}
+
+/** Оценка дня по вечерним итогам. */
+export function MoodChart({ data }: { data: { label: string; score: number }[] }) {
+  const { tick, grid, accent } = useChartInk()
+  return (
+    <div className="h-48" data-chart="mood">
+      <ResponsiveContainer width="100%" height="100%">
+        <LineChart data={data}>
+          <CartesianGrid stroke={grid} vertical={false} />
+          <XAxis dataKey="label" tick={{ fill: tick, fontSize: 11 }} axisLine={false} tickLine={false} />
+          <YAxis domain={[1, 10]} ticks={[1, 5, 10]} width={24} tick={{ fill: tick, fontSize: 11 }} axisLine={false} tickLine={false} />
+          <Tooltip contentStyle={tipStyle} formatter={(value) => [String(value ?? 0), 'Оценка дня']} />
+          <Line type="monotone" dataKey="score" stroke={accent} strokeWidth={3} dot={{ r: 3, fill: accent }} />
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  )
+}
+
+const REVIEW_KEYS: [string, string, string][] = [
+  ['career', 'biz', 'Бизнес'],
+  ['money', 'fin', 'Финансы'],
+  ['health', 'hlt', 'Здоровье'],
+  ['family', 'fam', 'Семья'],
+  ['growth', 'grw', 'Рост'],
+  ['spirit', 'spi', 'Духовность'],
+]
+
+/** Изменение оценок шести сфер по неделям. */
+export function ReviewChart({ data }: { data: Record<string, number | string>[] }) {
+  const { tick, grid, spheres } = useChartInk()
+  return (
+    <div className="h-56" data-chart="review">
+      <ResponsiveContainer width="100%" height="100%">
+        <LineChart data={data}>
+          <CartesianGrid stroke={grid} vertical={false} />
+          <XAxis dataKey="label" tick={{ fill: tick, fontSize: 11 }} axisLine={false} tickLine={false} />
+          <YAxis domain={[0, 10]} ticks={[0, 5, 10]} width={24} tick={{ fill: tick, fontSize: 11 }} axisLine={false} tickLine={false} />
+          <Tooltip contentStyle={tipStyle} />
+          {REVIEW_KEYS.map(([id, key, label]) => (
+            <Line key={id} type="monotone" dataKey={id} name={label} stroke={spheres[key] || tick} strokeWidth={2.5} dot={{ r: 2.5 }} />
+          ))}
         </LineChart>
       </ResponsiveContainer>
     </div>
