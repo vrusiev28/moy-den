@@ -1,6 +1,6 @@
 import type { AppState, CapitalItem, CapitalSnapshot } from '../types.ts'
 import { monthStart } from './dates.ts'
-import { totalCapital } from './money.ts'
+import { KIND_COLORS, KIND_LABELS, KIND_ORDER, moneyTotals, walletRub } from './wallets.ts'
 
 export type Worth = {
   funds: number
@@ -59,7 +59,7 @@ export type PieSlice = { name: string; value: number; color: string }
 const SLICE_COLORS = ['#3d9a6a', '#c4552a', '#3d7ea6', '#e8a838', '#7c5cbf', '#2aa9a1', '#d46a9a', '#8b7355', '#5b8def']
 
 export function stampSnapshot(state: AppState, today: string): AppState {
-  const live = worth(totalCapital(state.txs, state.funds, today), state.capital)
+  const live = worth(moneyTotals(state, today).total, state.capital)
   const existing = state.capitalSnapshots.find((item) => item.date === today)
   if (
     existing &&
@@ -76,13 +76,20 @@ export function stampSnapshot(state: AppState, today: string): AppState {
   return { ...state, capitalSnapshots: withoutToday }
 }
 
-export function assetSlices(funds: number, items: CapitalItem[]): PieSlice[] {
+export function assetSlices(state: AppState, items: CapitalItem[]): PieSlice[] {
   const slices: PieSlice[] = []
-  if (funds > 0) slices.push({ name: 'Деньги в фондах', value: funds, color: SLICE_COLORS[0] })
+  const money = moneyTotals(state)
+  if (money.funds > 0) slices.push({ name: 'Фонды', value: money.funds, color: SLICE_COLORS[0] })
+  for (const kind of KIND_ORDER) {
+    const value = state.wallets
+      .filter((wallet) => wallet.kind === kind)
+      .reduce((sum, wallet) => sum + walletRub(wallet, state.txs, state.rates), 0)
+    if (value > 0) slices.push({ name: KIND_LABELS[kind], value: Math.round(value * 100) / 100, color: KIND_COLORS[kind] })
+  }
   items
     .filter((item) => item.side === 'asset' && item.amount > 0)
     .forEach((item, index) => {
-      slices.push({ name: item.name, value: item.amount, color: SLICE_COLORS[(index + 1) % SLICE_COLORS.length] })
+      slices.push({ name: item.name, value: item.amount, color: SLICE_COLORS[(index + 3) % SLICE_COLORS.length] })
     })
   return slices
 }

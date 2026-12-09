@@ -8,7 +8,11 @@ import { moscowHour, todayIso, weekdayMon1 } from './lib/dates.ts'
 import { applyToggle, clampRating, moveTask } from './lib/tasks.ts'
 import { mergeHealthDays, mergeHealthWorkouts, syncHealthWeights } from './lib/health/merge.ts'
 import { hasSeedData, stripSeed } from './seed.ts'
-import type { AppState, CapitalItem, Column, Fund, HealthDay, HealthWorkout, MoneyTx, Sphere, Task, ThemeChoice, WeightEntry, WorkoutPlan, WorkoutSession } from './types.ts'
+import { fetchRates, isStale } from './lib/rates.ts'
+import { pickForDay, trimHistory } from './lib/affirmations.ts'
+import { walletDelta } from './lib/wallets.ts'
+import { addDays } from './lib/dates.ts'
+import type { AppState, CapitalItem, Goal, Rates, Wallet, Column, Fund, HealthDay, HealthWorkout, MoneyTx, Sphere, Task, ThemeChoice, WeightEntry, WorkoutPlan, WorkoutSession } from './types.ts'
 
 type StoreValue = {
   ready: boolean
@@ -54,6 +58,22 @@ type StoreValue = {
   importHealth: (days: HealthDay[], workouts: HealthWorkout[]) => void
   removeExamples: () => void
   replaceState: (state: AppState) => void
+  setShowSport: (on: boolean) => void
+  saveWallet: (wallet: Wallet) => void
+  deleteWallet: (id: string) => void
+  setWalletBalance: (id: string, amount: number) => void
+  saveGoal: (goal: Goal) => void
+  deleteGoal: (id: string) => void
+  setRates: (patch: Partial<Rates>) => void
+  refreshRates: (force?: boolean) => Promise<'ok' | 'partial' | 'fail' | 'offline' | 'fresh'>
+  ratesBusy: boolean
+  addAffirmation: (text: string) => void
+  deleteAffirmation: (id: string) => void
+  toggleAffirmDone: (date: string) => void
+  pinMain: (taskId: string, date: string) => boolean
+  unpinMain: (taskId: string, date: string) => void
+  addMainTask: (title: string, sphereId: string, date: string) => void
+  carryMainToTomorrow: (taskId: string, date: string) => void
 }
 
 const StoreContext = createContext<StoreValue | null>(null)
@@ -156,6 +176,48 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setState((current) => (current ? stampSnapshot(patch(current, recipe), todayIso()) : current))
   }, [])
 
+  const [ratesBusy, setRatesBusy] = useState(false)
+
+  const refreshRates = useCallback(
+    async (force = false): Promise<'ok' | 'partial' | 'fail' | 'offline' | 'fresh'> => {
+      const current = stateNow.current
+      if (!current) return 'fail'
+      if (!force && !isStale(current.rates)) return 'fresh'
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'offline'
+      setRatesBusy(true)
+      try {
+        const { rates, outcome } = await fetchRates(current.rates)
+        if (outcome.usd === 'ok' || outcome.coins === 'ok') update((latest) => ({ ...latest, rates: { ...latest.rates, usdRub: rates.usdRub, usdRubAt: rates.usdRubAt, coins: { ...latest.rates.coins, ...rates.coins }, coinsAt: rates.coinsAt } }))
+        if (outcome.usd === 'ok' && outcome.coins === 'ok') return 'ok'
+        return outcome.usd === 'ok' || outcome.coins === 'ok' ? 'partial' : 'fail'
+      } catch {
+        return 'fail'
+      } finally {
+        setRatesBusy(false)
+      }
+    },
+    [update],
+  )
+
+  const loaded = state !== null
+  const autoRates = useRef(false)
+  useEffect(() => {
+    if (!loaded || autoRates.current) return
+    autoRates.current = true
+    void refreshRates(false)
+  }, [loaded, refreshRates])
+
+  // Каждый новый день выбираем 3 аффирмации и запоминаем выбор, чтобы он не менялся в течение дня.
+  const needAffirm = state ? !state.affirm.history.some((day) => day.date === today) : false
+  useEffect(() => {
+    if (!needAffirm) return
+    update((current) => {
+      if (current.affirm.history.some((day) => day.date === today)) return current
+      const ids = pickForDay(current.affirm, today)
+      return { ...current, affirm: { ...current.affirm, history: trimHistory([...current.affirm.history, { date: today, ids }], today) } }
+    })
+  }, [needAffirm, today, update])
+
   const value = useMemo<StoreValue | null>(() => {
     if (!state) return null
     return {
@@ -192,7 +254,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       toggleAmounts: () => setAmountsVisible((visible) => !visible),
       resetFinance: () => {
-        update((current) => ({ ...current, pin: null, txs: [], split: [] }))
+        update((current) => ({
+          ...current,
+          pin: null,
+          txs: [],
+          split: [],
+          // Остатки кошельков не теряются: изменения от операций вносятся в начальный остаток.
+          wallets: current.wallets.map((wallet) => ({ ...wallet, balance: wallet.balance + walletDelta(current.txs, wallet.id) })),
+        }))
         setFinanceUnlocked(false)
         setAmountsVisible(false)
       },
@@ -345,6 +414,80 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           }
         }),
       removeExamples: () => update((current) => stripSeed(current)),
+      setShowSport: (on) => update((current) => ({ ...current, settings: { ...current.settings, showSport: on } })),
+      saveWallet: (wallet) =>
+        update((current) => {
+          const next = { ...wallet, seed: undefined }
+          const exists = current.wallets.some((item) => item.id === wallet.id)
+          return { ...current, wallets: exists ? current.wallets.map((item) => (item.id === wallet.id ? next : item)) : [...current.wallets, next] }
+        }),
+      deleteWallet: (id) =>
+        update((current) => ({
+          ...current,
+          wallets: current.wallets.filter((wallet) => wallet.id !== id),
+          goals: current.goals.map((goal) => ({ ...goal, sources: goal.sources.filter((source) => !(source.kind === 'wallet' && source.id === id)) })),
+        })),
+      setWalletBalance: (id, amount) =>
+        update((current) => ({
+          ...current,
+          wallets: current.wallets.map((wallet) =>
+            wallet.id === id ? { ...wallet, seed: undefined, balance: Math.round((amount - walletDelta(current.txs, id)) * 1e8) / 1e8 } : wallet,
+          ),
+        })),
+      saveGoal: (goal) =>
+        update((current) => {
+          const exists = current.goals.some((item) => item.id === goal.id)
+          return { ...current, goals: exists ? current.goals.map((item) => (item.id === goal.id ? goal : item)) : [...current.goals, goal] }
+        }),
+      deleteGoal: (id) => update((current) => ({ ...current, goals: current.goals.filter((goal) => goal.id !== id) })),
+      setRates: (patchRates) => update((current) => ({ ...current, rates: { ...current.rates, ...patchRates } })),
+      refreshRates,
+      ratesBusy,
+      addAffirmation: (text) => {
+        const clean = text.trim()
+        if (!clean) return
+        update((current) => ({
+          ...current,
+          affirm: { ...current.affirm, custom: [...current.affirm.custom, { id: `c-${crypto.randomUUID()}`, text: clean }] },
+        }))
+      },
+      deleteAffirmation: (id) =>
+        update((current) => ({ ...current, affirm: { ...current.affirm, custom: current.affirm.custom.filter((item) => item.id !== id) } })),
+      toggleAffirmDone: (date) =>
+        update((current) => {
+          const has = current.affirm.done.includes(date)
+          return { ...current, affirm: { ...current.affirm, done: has ? current.affirm.done.filter((item) => item !== date) : [...current.affirm.done, date] } }
+        }),
+      pinMain: (taskId, date) => {
+        const count = state.mainPins.filter((pin) => pin.date === date).length
+        if (state.mainPins.some((pin) => pin.date === date && pin.taskId === taskId)) return true
+        if (count >= 3) return false
+        update((current) => ({ ...current, mainPins: [...current.mainPins, { date, taskId }] }))
+        return true
+      },
+      unpinMain: (taskId, date) =>
+        update((current) => ({ ...current, mainPins: current.mainPins.filter((pin) => !(pin.date === date && pin.taskId === taskId)) })),
+      addMainTask: (title, sphereId, date) => {
+        const clean = title.trim()
+        if (!clean) return
+        update((current) => {
+          if (current.mainPins.filter((pin) => pin.date === date).length >= 3) return current
+          const id = crypto.randomUUID()
+          const task: Task = { id, title: clean, notes: '', date, sphereId, family: sphereId === 'family', priority: 'high', done: false, createdAt: date }
+          return { ...current, tasks: [...current.tasks, task], mainPins: [...current.mainPins, { date, taskId: id }] }
+        })
+      },
+      carryMainToTomorrow: (taskId, date) =>
+        update((current) => {
+          const tomorrow = addDays(date, 1)
+          const task = current.tasks.find((item) => item.id === taskId)
+          const pins = current.mainPins.filter((pin) => !(pin.date === date && pin.taskId === taskId))
+          if (!pins.some((pin) => pin.date === tomorrow && pin.taskId === taskId) && pins.filter((pin) => pin.date === tomorrow).length < 3) {
+            pins.push({ date: tomorrow, taskId })
+          }
+          const tasks = task && !task.recurring && !task.done ? current.tasks.map((item) => (item.id === taskId ? { ...item, date: tomorrow } : item)) : current.tasks
+          return { ...current, tasks, mainPins: pins }
+        }),
       replaceState: (next) => {
         const normalized = normalize(next)
         if (!normalized) return
@@ -354,13 +497,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setState(normalized)
       },
     }
-  }, [amountsVisible, financeUnlocked, hour, saveFailed, savedAt, state, today, update])
+  }, [amountsVisible, financeUnlocked, hour, ratesBusy, refreshRates, saveFailed, savedAt, state, today, update])
 
   if (!value) {
     return (
       <div className="grid min-h-dvh place-items-center bg-paper text-ink">
         <div className="text-center">
-          <div className="font-display text-2xl">Мой день</div>
+          <div className="font-extrabold tracking-tight text-2xl">Мой день</div>
           <p className="mt-2 text-sm text-muted">Открываю дневник…</p>
         </div>
       </div>

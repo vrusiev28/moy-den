@@ -1,4 +1,4 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Shell } from './components/Shell.tsx'
 import { BoardPage } from './pages/BoardPage.tsx'
 import { CalendarPage } from './pages/CalendarPage.tsx'
@@ -10,7 +10,7 @@ import { StatsPage } from './pages/StatsPage.tsx'
 import { TodayPage } from './pages/TodayPage.tsx'
 import { WheelPage } from './pages/WheelPage.tsx'
 import { WorkoutsPage } from './pages/WorkoutsPage.tsx'
-import { StoreProvider } from './store.tsx'
+import { StoreProvider, useApp } from './store.tsx'
 
 export default function App() {
   return (
@@ -21,8 +21,9 @@ export default function App() {
             <Route index element={<TodayPage />} />
             <Route path="/calendar" element={<CalendarPage />} />
             <Route path="/board" element={<BoardPage />} />
-            <Route path="/workouts" element={<WorkoutsPage />} />
+            <Route path="/workouts" element={<SportGate />} />
             <Route path="/more" element={<MorePage />} />
+            <Route path="/growth" element={<WheelPage />} />
             <Route path="/wheel" element={<WheelPage />} />
             <Route path="/stats" element={<StatsPage />} />
             <Route path="/settings" element={<SettingsPage />} />
@@ -33,4 +34,10 @@ export default function App() {
       </BrowserRouter>
     </StoreProvider>
   )
+}
+
+/** Раздел «Спорт» скрыт по умолчанию; данные тренировок остаются в хранилище. */
+function SportGate() {
+  const { state } = useApp()
+  return state.settings.showSport ? <WorkoutsPage /> : <Navigate to="/settings" replace />
 }

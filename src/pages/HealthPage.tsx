@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import { addDays } from '../lib/dates.ts'
 import { formatHours, formatShort, plural } from '../lib/format.ts'
 import { weekCompare } from '../lib/health/merge.ts'
@@ -7,6 +6,7 @@ import { useApp } from '../store.tsx'
 import type { HealthDay, HealthWorkout } from '../types.ts'
 import { MetricChart, SleepChart } from '../components/Charts.tsx'
 import { Empty, Segmented } from '../components/ui.tsx'
+import { WeightLog } from '../components/WeightLog.tsx'
 
 type Range = 'week' | 'month' | 'year'
 type MetricKey = 'steps' | 'restingHr' | 'hrAvg' | 'hrv' | 'distanceKm' | 'activeKcal' | 'basalKcal' | 'exerciseMin' | 'standHours' | 'flights' | 'weightKg' | 'bodyFatPct' | 'bmi' | 'vo2' | 'respiratory' | 'spo2'
@@ -72,8 +72,7 @@ export function HealthPage() {
 
   return (
     <div data-screen="health">
-      <Link to="/more" className="text-sm text-muted">← Ещё</Link>
-      <h1 className="mt-2 font-display text-2xl">Здоровье</h1>
+      <h1 className="t-title">Здоровье</h1>
       <p className="mt-1 text-sm text-muted">Сон, пульс, шаги и тренировки с часов.</p>
 
       {iphone ? (
@@ -84,12 +83,14 @@ export function HealthPage() {
           Открыть «Здоровье»
         </a>
       ) : (
-        <p className="mt-4 rounded-2xl border border-line bg-paper2 px-4 py-3 text-sm text-muted">
+        <p className="mt-4 rounded-inner bg-surface shadow-card px-4 py-3 text-sm text-muted">
           На iPhone здесь кнопка «Открыть «Здоровье»»: она запускает приложение «Здоровье».
         </p>
       )}
 
-      <details className="mt-3 rounded-2xl border border-line bg-paper2 px-4 py-3 text-sm">
+      <WeightLog />
+
+      <details className="mt-6 rounded-inner bg-surface shadow-card px-4 py-3 text-sm">
         <summary className="cursor-pointer font-medium">Загрузить файл</summary>
         <p className="mt-2 text-xs text-muted">export.zip из «Здоровья» или JSON/CSV из Health Auto Export. Файл остаётся на этом устройстве.</p>
         <label className="mt-3 block text-xs text-muted">
@@ -144,7 +145,7 @@ export function HealthPage() {
           </div>
 
           <section className="mt-4">
-            <h2 className="font-semibold">Сон по стадиям</h2>
+            <h2 className="t-h2">Сон по стадиям</h2>
             <p className="text-xs text-muted">Снизу вверх: глубокий, базовый, быстрый, бодрствование.</p>
             <SleepChart
               data={windowDays
@@ -214,7 +215,7 @@ function SummaryCard({
   const compare = weekCompare(days, date, pick)
   const better = compare.delta == null ? null : good === 'up' ? compare.delta >= 0 : compare.delta <= 0
   return (
-    <article className="rounded-3xl border border-line bg-paper2 p-3">
+    <article className="rounded-card bg-surface shadow-card p-3">
       <div className="text-xs text-muted">{title}</div>
       <div className="mt-1 text-lg font-semibold">{compare.value == null ? '—' : format(compare.value)}</div>
       <div className={`mt-1 text-xs ${better == null ? 'text-muted' : better ? 'text-good' : 'text-bad'}`}>

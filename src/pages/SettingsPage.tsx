@@ -45,7 +45,7 @@ export function SettingsPage() {
   return (
     <div data-screen="settings">
       <Link to="/more" className="text-sm text-muted">← Ещё</Link>
-      <h1 className="mt-2 font-display text-2xl">Настройки</h1>
+      <h1 className="t-title mt-2">Настройки</h1>
       <p className="mt-1 text-sm text-muted">Часовой пояс: Москва, UTC+3. Всё хранится только в этом браузере.</p>
 
       <section className="mt-4">
@@ -110,7 +110,24 @@ export function SettingsPage() {
         {message ? <p className="text-sm text-muted">{message}</p> : null}
       </section>
 
-      <Link to="/finance" className="mt-6 flex items-center gap-3 rounded-3xl border border-line bg-paper2 px-4 py-4">
+      <div className="mt-4 flex items-center justify-between rounded-2xl border border-line px-3 py-3">
+        <span>
+          <span className="block text-sm font-medium">Показать раздел Спорт</span>
+          <span className="block text-xs text-muted">Тренировки скрыты, но их записи сохранены.</span>
+        </span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={app.state.settings.showSport}
+          aria-label="Показать раздел Спорт"
+          onClick={() => app.setShowSport(!app.state.settings.showSport)}
+          className={`relative h-7 w-12 shrink-0 rounded-full ${app.state.settings.showSport ? 'bg-accent' : 'bg-line'}`}
+        >
+          <span className={`absolute top-0.5 size-6 rounded-full bg-white transition ${app.state.settings.showSport ? 'left-5' : 'left-0.5'}`} />
+        </button>
+      </div>
+
+      <Link to="/finance" className="mt-6 flex items-center gap-3 rounded-card bg-surface shadow-card px-4 py-4">
         <span className="grid size-10 place-items-center rounded-2xl bg-paper">
           <Lock size={18} />
         </span>
@@ -121,7 +138,7 @@ export function SettingsPage() {
       </Link>
       <p className="mt-2 text-xs text-muted">Можно и так: удерживайте название «Мой день» вверху экрана.</p>
 
-      <section className="mt-6 rounded-3xl border border-line px-4 py-4 text-sm text-muted">
+      <section className="mt-6 rounded-card border border-line px-4 py-4 text-sm text-muted">
         <div className="font-semibold text-ink">На экран «Домой» iPhone</div>
         <p className="mt-1">Откройте страницу в Safari, нажмите «Поделиться» и выберите «На экран Домой». Приложение откроется отдельно, без адресной строки. Интернет нужен только для первой загрузки.</p>
       </section>

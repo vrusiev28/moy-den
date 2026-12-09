@@ -1,94 +1,88 @@
-import { useRef } from 'react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { CalendarDays, Columns3, Dumbbell, Ellipsis, Moon, Sun, Wallet } from 'lucide-react'
+import { useCallback, useState } from 'react'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { CalendarDays, Ellipsis, Plus, Sprout, Sun, SquareKanban } from 'lucide-react'
 import { cx } from '../lib/format.ts'
-import { darkActive } from '../lib/theme.ts'
+import { FabContext } from '../lib/fab.tsx'
+import type { FabHandler } from '../lib/fab.tsx'
 import { useApp } from '../store.tsx'
+import { TaskForm } from './TaskForm.tsx'
+import { Sheet } from './ui.tsx'
 
 const TABS = [
   { to: '/', label: 'Сегодня', icon: Sun, end: true },
   { to: '/calendar', label: 'Календарь', icon: CalendarDays, end: false },
-  { to: '/board', label: 'Доска', icon: Columns3, end: false },
-  { to: '/workouts', label: 'Спорт', icon: Dumbbell, end: false },
+  { to: '/board', label: 'Доска', icon: SquareKanban, end: false },
+  { to: '/growth', label: 'Рост', icon: Sprout, end: false },
   { to: '/more', label: 'Ещё', icon: Ellipsis, end: false },
 ]
 
-export function Shell() {
-  const navigate = useNavigate()
-  const location = useLocation()
-  const { setTheme } = useApp()
-  const timer = useRef<number | null>(null)
-  const moreActive = ['/more', '/wheel', '/stats', '/settings', '/health', '/finance'].includes(location.pathname)
+const GROWTH_ROUTES = ['/growth', '/wheel', '/stats']
+const MORE_ROUTES = ['/more', '/settings', '/finance', '/health', '/workouts']
 
-  const openFinance = () => navigate('/finance')
+export function Shell() {
+  const location = useLocation()
+  const { today } = useApp()
+  const [handler, setHandler] = useState<FabHandler>(null)
+  const [newTask, setNewTask] = useState(false)
+  const register = useCallback((next: FabHandler) => setHandler(next), [])
+  const path = location.pathname
+
+  const isActive = (tab: (typeof TABS)[number], navActive: boolean) => {
+    if (tab.to === '/growth') return GROWTH_ROUTES.some((r) => path.startsWith(r))
+    if (tab.to === '/more') return MORE_ROUTES.some((r) => path.startsWith(r))
+    return navActive
+  }
 
   return (
-    <div className="min-h-dvh bg-paper text-ink">
-      <header className="sticky top-0 z-30 border-b border-line/80 bg-paper/90 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-md">
-        <div className="mx-auto flex max-w-3xl items-center justify-between py-3">
-          <button
-            type="button"
-            className="text-left select-none"
-            onPointerDown={() => {
-              timer.current = window.setTimeout(openFinance, 650)
-            }}
-            onPointerUp={() => {
-              if (timer.current) window.clearTimeout(timer.current)
-            }}
-            onPointerLeave={() => {
-              if (timer.current) window.clearTimeout(timer.current)
-            }}
-            onContextMenu={(event) => {
-              event.preventDefault()
-              openFinance()
-            }}
-          >
-            <div className="font-display text-lg leading-none">Мой день</div>
-            <div className="mt-1 text-[11px] text-muted">личный планер</div>
-          </button>
-          <div className="flex items-center gap-2">
-          <button
-            type="button"
-            aria-label="Финансы"
-            className="grid size-10 place-items-center rounded-full border border-line bg-paper2"
-            onClick={openFinance}
-          >
-            <Wallet size={18} />
-          </button>
-          <button
-            type="button"
-            aria-label="Переключить тему"
-            className="grid size-10 place-items-center rounded-full border border-line bg-paper2"
-            onClick={() => setTheme(darkActive() ? 'light' : 'dark')}
-          >
-            {darkActive() ? <Sun size={18} /> : <Moon size={18} />}
-          </button>
+    <FabContext.Provider value={register}>
+      <div className="min-h-dvh bg-bg text-ink">
+        <div className="pointer-events-none fixed inset-x-0 top-0 z-30 h-[env(safe-area-inset-top)] bg-gradient-to-b from-bg to-transparent" />
+        <main
+          key={path}
+          className="screen-in mx-auto w-full max-w-3xl px-5 pt-[max(env(safe-area-inset-top),20px)] pb-[calc(112px+env(safe-area-inset-bottom))]"
+        >
+          <Outlet />
+        </main>
+        <nav className="fixed inset-x-4 bottom-[max(12px,calc(env(safe-area-inset-bottom)-10px))] z-40 mx-auto flex max-w-3xl items-center gap-3">
+          <div className="glass flex h-16 flex-1 items-center justify-between rounded-full px-2">
+            {TABS.map((tab) => (
+              <NavLink
+                key={tab.to}
+                to={tab.to}
+                end={tab.end}
+                className={({ isActive: nav }) => {
+                  const on = isActive(tab, nav)
+                  return cx(
+                    'ease-ios flex h-[52px] flex-col items-center justify-center gap-0.5 rounded-full transition-[background-color,color,transform] duration-200 active:scale-95',
+                    on ? 'w-[66px] bg-ink/[.07] text-accent' : 'w-[60px] text-ink2',
+                  )
+                }}
+              >
+                {({ isActive: nav }) => {
+                  const on = isActive(tab, nav)
+                  return (
+                    <>
+                      <tab.icon className="size-6" strokeWidth={on ? 2.25 : 1.75} />
+                      <span className={cx('text-[11px] leading-[14px]', on ? 'font-bold' : 'font-semibold')}>{tab.label}</span>
+                    </>
+                  )
+                }}
+              </NavLink>
+            ))}
           </div>
-        </div>
-      </header>
-      <main className="mx-auto w-full max-w-3xl px-4 pt-4 pb-[calc(5.4rem+env(safe-area-inset-bottom))]">
-        <Outlet />
-      </main>
-      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)]">
-        <div className="mx-auto grid max-w-3xl grid-cols-5">
-          {TABS.map((tab) => (
-            <NavLink
-              key={tab.to}
-              to={tab.to}
-              end={tab.end}
-              className={({ isActive }) =>
-                cx(
-                  'flex flex-col items-center gap-1 py-2 text-[11px] font-medium',
-                  (tab.to === '/more' ? moreActive || isActive : isActive) ? 'text-accent' : 'text-muted',
-                )
-              }
-            >
-              <tab.icon size={20} />
-              {tab.label}
-            </NavLink>
-          ))}
-        </div>
-      </nav>
-    </div>
+          <button
+            type="button"
+            onClick={() => (handler ? handler.fn() : setNewTask(true))}
+            aria-label={handler?.label ?? 'Добавить задачу'}
+            className="shadow-glass grid size-16 shrink-0 place-items-center rounded-full bg-accent text-on-accent transition-transform duration-150 active:scale-90"
+          >
+            <Plus className="size-7" strokeWidth={2.5} />
+          </button>
+        </nav>
+        <Sheet open={newTask} title="Новая задача" onClose={() => setNewTask(false)}>
+          {newTask ? <TaskForm presetDate={today} onClose={() => setNewTask(false)} /> : null}
+        </Sheet>
+      </div>
+    </FabContext.Provider>
   )
 }

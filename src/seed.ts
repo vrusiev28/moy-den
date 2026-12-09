@@ -1,6 +1,8 @@
 import { addDays, dateOnWeekday, weekdayMon1 } from './lib/dates.ts'
 import { splitByPercent } from './lib/money.ts'
 import { buildCapitalSeed, buildHealthSeed } from './seedHealth.ts'
+import { emptyAffirm } from './lib/affirmations.ts'
+import { defaultGoals, defaultWallets, emptyRates } from './lib/wallets.ts'
 import type {
   AppState,
   Completion,
@@ -460,7 +462,32 @@ export function buildSeed(today: string): AppState {
     healthWorkouts: health.workouts,
     pin: null,
     theme: 'system',
+    wallets: exampleWallets(),
+    goals: defaultGoals(fundList, true),
+    rates: emptyRates(),
+    affirm: emptyAffirm(),
+    mainPins: [],
+    settings: { showSport: false },
   }
+}
+
+/** Базовые кошельки с примерными остатками (помечены seed, «Убрать примеры» обнуляет их) плюс пара монет. */
+function exampleWallets(): AppState['wallets'] {
+  const amounts: Record<string, number> = {
+    'w-cash-rub': 35_000,
+    'w-cash-usd': 1_200,
+    'w-bank-rub': 420_000,
+    'w-bank-usd': 3_500,
+    'w-forex': 1_800,
+    'w-stocks': 650_000,
+  }
+  const base = defaultWallets().map((wallet) => ({ ...wallet, balance: amounts[wallet.id] ?? 0, seed: true }))
+  return [
+    ...base,
+    { id: 'w-seed-btc', kind: 'crypto' as const, name: 'Bitcoin', currency: 'USD' as const, coin: 'BTC', balance: 0.05, seed: true },
+    { id: 'w-seed-eth', kind: 'crypto' as const, name: 'Ethereum', currency: 'USD' as const, coin: 'ETH', balance: 1.2, seed: true },
+    { id: 'w-seed-ton', kind: 'crypto' as const, name: 'Toncoin', currency: 'USD' as const, coin: 'TON', balance: 300, seed: true },
+  ]
 }
 
 export function hasSeedData(state: AppState): boolean {
@@ -472,7 +499,8 @@ export function hasSeedData(state: AppState): boolean {
     state.notes.some((note) => note.seed) ||
     state.capital.some((item) => item.seed) ||
     state.healthDays.some((day) => day.seed) ||
-    state.healthWorkouts.some((item) => item.seed)
+    state.healthWorkouts.some((item) => item.seed) ||
+    state.wallets.some((wallet) => wallet.seed)
   )
 }
 
@@ -490,5 +518,8 @@ export function stripSeed(state: AppState): AppState {
     capitalSnapshots: state.capitalSnapshots.filter((item) => !item.seed),
     healthDays: state.healthDays.filter((day) => !day.seed),
     healthWorkouts: state.healthWorkouts.filter((item) => !item.seed),
+    wallets: state.wallets
+      .filter((wallet) => !wallet.seed || wallet.base)
+      .map((wallet) => (wallet.seed ? { ...wallet, balance: 0, seed: undefined } : wallet)),
   }
 }

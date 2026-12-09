@@ -2,6 +2,8 @@ import { openDB } from 'idb'
 import { buildSeed } from './seed.ts'
 import type { AppState, ThemeChoice } from './types.ts'
 import { todayIso } from './lib/dates.ts'
+import { emptyAffirm } from './lib/affirmations.ts'
+import { defaultGoals, defaultWallets, emptyRates } from './lib/wallets.ts'
 
 const DB = 'moy-den'
 const STORE = 'kv'
@@ -39,6 +41,34 @@ export function normalize(raw: unknown): AppState | null {
     healthWorkouts: value.healthWorkouts ?? [],
     pin: value.pin?.hash && value.pin.salt ? value.pin : null,
     theme,
+    ...migrateNew(value),
+  }
+}
+
+/**
+ * Поля, которых нет в старых сохранениях, заполняются значениями по умолчанию.
+ * Старые данные при этом не меняются: ничего не удаляется.
+ */
+function migrateNew(value: Partial<AppState>): Pick<AppState, 'wallets' | 'goals' | 'rates' | 'affirm' | 'mainPins' | 'settings'> {
+  const funds = value.funds ?? []
+  const baseRates = emptyRates()
+  const rates = value.rates && typeof value.rates === 'object' ? { ...baseRates, ...value.rates } : baseRates
+  const wallets = Array.isArray(value.wallets) ? value.wallets : defaultWallets()
+  // Если в сохранении были кошельки, но не все базовые (на всякий случай), недостающие добавляются.
+  const have = new Set(wallets.map((wallet) => wallet.id))
+  const missingBase = Array.isArray(value.wallets) ? [] : defaultWallets().filter((wallet) => !have.has(wallet.id))
+  const affirm = value.affirm && typeof value.affirm === 'object' ? value.affirm : emptyAffirm()
+  return {
+    wallets: [...wallets, ...missingBase],
+    goals: Array.isArray(value.goals) ? value.goals : defaultGoals(funds),
+    rates: { ...rates, coins: rates.coins ?? {}, manualCoins: rates.manualCoins ?? {} },
+    affirm: {
+      custom: Array.isArray(affirm.custom) ? affirm.custom : [],
+      history: Array.isArray(affirm.history) ? affirm.history : [],
+      done: Array.isArray(affirm.done) ? affirm.done : [],
+    },
+    mainPins: Array.isArray(value.mainPins) ? value.mainPins : [],
+    settings: { showSport: value.settings?.showSport === true },
   }
 }
 
@@ -271,6 +301,14 @@ export function mergeStates(remote: AppState, local: AppState): AppState {
     healthDays: mergeList(remote.healthDays, local.healthDays, (item) => item.date),
     healthWorkouts: mergeList(remote.healthWorkouts, local.healthWorkouts, byId),
     pin: local.pin ?? remote.pin,
+    wallets: mergeList(remote.wallets, local.wallets, byId),
+    goals: mergeList(remote.goals, local.goals, byId),
+    mainPins: mergeList(remote.mainPins, local.mainPins, (item) => `${item.date}|${item.taskId}`),
+    affirm: {
+      custom: mergeList(remote.affirm.custom, local.affirm.custom, byId),
+      history: mergeList(remote.affirm.history, local.affirm.history, (item) => item.date),
+      done: [...new Set([...local.affirm.done, ...remote.affirm.done])],
+    },
   }
 }
 

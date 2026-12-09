@@ -6,11 +6,12 @@ import { GripVertical } from 'lucide-react'
 import { addDays } from '../lib/dates.ts'
 import { cx, relativeDay } from '../lib/format.ts'
 import { columnOf, recurrenceLabel, tasksInColumn } from '../lib/tasks.ts'
+import { useFab } from '../lib/fab.tsx'
 import { useApp } from '../store.tsx'
 import type { Column, Task } from '../types.ts'
 import { COLUMNS } from '../types.ts'
 import { TaskForm } from '../components/TaskForm.tsx'
-import { Fab, Sheet } from '../components/ui.tsx'
+import { Sheet } from '../components/ui.tsx'
 
 const collision: CollisionDetection = (args) => {
   const hits = pointerWithin(args)
@@ -22,6 +23,7 @@ export function BoardPage() {
   const [activeId, setActiveId] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const [editing, setEditing] = useState<Task | 'new' | null>(null)
+  useFab('Добавить во входящие', () => setEditing('new'))
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }))
   const active = state.tasks.find((task) => task.id === activeId) ?? null
 
@@ -40,7 +42,7 @@ export function BoardPage() {
 
   return (
     <div data-screen="board">
-      <h1 className="font-display text-2xl">Доска</h1>
+      <h1 className="t-title">Доска</h1>
       <p className="mt-1 text-sm text-muted">Перетащите карточку за полоску. Дата и колонка связаны: «Сегодня» ставит задачу на этот день.</p>
       {toast ? <div className="mt-3 rounded-2xl bg-ink px-3 py-2 text-sm text-paper">{toast}</div> : null}
       <DndContext sensors={sensors} collisionDetection={collision} onDragStart={onDragStart} onDragEnd={onDragEnd}>
@@ -62,13 +64,12 @@ export function BoardPage() {
         </div>
         <DragOverlay>
           {active ? (
-            <div className="w-64 rounded-2xl border border-line bg-paper2 px-3 py-3 shadow-xl">
+            <div className="w-64 rounded-inner bg-surface shadow-card px-3 py-3 shadow-xl">
               <div className="font-medium">{active.title}</div>
             </div>
           ) : null}
         </DragOverlay>
       </DndContext>
-      <Fab label="Добавить во входящие" onClick={() => setEditing('new')} />
       <Sheet open={editing !== null} title={editing && editing !== 'new' ? 'Задача' : 'Новая задача'} onClose={() => setEditing(null)}>
         {editing ? <TaskForm task={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} /> : null}
       </Sheet>
@@ -91,9 +92,9 @@ function ColumnLane({
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: `col:${id}` })
   return (
-    <section className={cx('w-[78vw] max-w-xs shrink-0 snap-start rounded-3xl border bg-paper2 p-3', isOver ? 'border-accent' : 'border-line')}>
+    <section className={cx('w-[78vw] max-w-xs shrink-0 snap-start rounded-card border bg-surface p-3', isOver ? 'border-accent' : 'border-line')}>
       <div className="mb-2 flex items-baseline justify-between">
-        <h2 className="font-semibold">{title}</h2>
+        <h2 className="t-h2">{title}</h2>
         <span className="text-sm text-muted">{tasks.length}</span>
       </div>
       <div ref={setNodeRef} className="min-h-[52vh] space-y-2">

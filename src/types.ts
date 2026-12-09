@@ -24,6 +24,10 @@ export type Task = {
   family: boolean
   priority: Priority
   recurring?: Recurrence
+  /** Необязательная метка ритма: короткая (на рабочий день) или на вечер/выходные. */
+  tag?: 'short' | 'long'
+  /** Связь с целью квартала. */
+  goalId?: string
   done: boolean
   doneOn?: string
   seed?: boolean
@@ -176,11 +180,79 @@ export type Allocation = {
   amount: number
 }
 
+export type Currency = 'RUB' | 'USD'
+
+export type WalletKind = 'crypto' | 'forex' | 'cash' | 'bank' | 'stocks'
+
+/** Кошелёк: место, где лежат деньги. balance — начальный остаток в единицах кошелька (рубли, доллары или монеты). */
+export type Wallet = {
+  id: string
+  kind: WalletKind
+  name: string
+  /** Валюта счёта. Для крипты не используется. */
+  currency: Currency
+  /** Тикер монеты, только для kind = crypto. */
+  coin?: string
+  balance: number
+  /** Базовые кошельки (наличные, счета, форекс, акции) создаются сами и не удаляются вместе с примерами. */
+  base?: boolean
+  seed?: boolean
+}
+
+export type GoalSource = {
+  kind: 'fund' | 'wallet' | 'asset'
+  id: string
+  /** Сколько рублей этого источника идёт в цель. Пусто — весь остаток. */
+  amount?: number | null
+}
+
+/** Цель-накопление. total = считать весь капитал (чистая стоимость). */
+export type Goal = {
+  id: string
+  name: string
+  target: number
+  total?: boolean
+  sources: GoalSource[]
+}
+
+export type Rates = {
+  /** Рублей за 1 доллар по ЦБ. */
+  usdRub: number | null
+  usdRubAt: string | null
+  /** Цены монет в долларах, ключ — тикер. */
+  coins: Record<string, number>
+  coinsAt: string | null
+  /** Ручной курс доллара: если задан, используется вместо ЦБ. */
+  manualUsdRub: number | null
+  /** Ручные цены монет в долларах. */
+  manualCoins: Record<string, number>
+}
+
+export type AffirmationDay = { date: string; ids: string[] }
+
+export type CustomAffirmation = { id: string; text: string }
+
+export type AffirmationState = {
+  custom: CustomAffirmation[]
+  history: AffirmationDay[]
+  done: string[]
+}
+
+/** Закреплённая «главная задача дня». */
+export type MainPin = { date: string; taskId: string }
+
+export type Settings = { showSport: boolean }
+
 export type MoneyTx = {
   id: string
   kind: 'income' | 'expense' | 'transfer'
   date: string
+  /** Сумма в рублях. Для долларового кошелька это доллары по курсу на момент операции. */
   amount: number
+  /** Кошелёк, к которому привязана операция (вместо фонда). */
+  walletId?: string
+  /** Сумма в единицах кошелька (если отличается от рублей). */
+  walletAmount?: number
   category: string
   comment: string
   fundId?: string
@@ -221,6 +293,12 @@ export type AppState = {
   healthWorkouts: HealthWorkout[]
   pin: PinRecord | null
   theme: ThemeChoice
+  wallets: Wallet[]
+  goals: Goal[]
+  rates: Rates
+  affirm: AffirmationState
+  mainPins: MainPin[]
+  settings: Settings
 }
 
 export const CAPITAL_LABELS: Record<CapitalCategory, string> = {
@@ -245,17 +323,22 @@ export const COLUMNS: { id: Column; title: string }[] = [
 
 export const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'] as const
 
-export const INCOME_CATEGORIES = ['Зарплата', 'Аванс', 'Подработка', 'Кэшбэк', 'Подарок', 'Другое']
+export const INCOME_CATEGORIES = ['Зарплата / бизнес', 'Подработка', 'Инвестиции', 'Подарки', 'Прочее']
 
 export const EXPENSE_CATEGORIES = [
   'Продукты',
-  'Кафе',
-  'Транспорт',
-  'Дом',
-  'Здоровье',
-  'Подписки',
+  'Рестораны и кафе',
+  'Развлечения',
   'Подарки',
-  'Другое',
+  'Транспорт и авто',
+  'Дом и ЖКХ',
+  'Здоровье',
+  'Спорт',
+  'Одежда',
+  'Связь и подписки',
+  'Семья и дети',
+  'Путешествия',
+  'Прочее',
 ]
 
 export const SPHERE_COLORS = [

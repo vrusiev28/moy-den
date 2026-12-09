@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { assetSlices, worth, worthSeries } from '../lib/capital.ts'
 import { formatMoney } from '../lib/format.ts'
-import { totalCapital } from '../lib/money.ts'
+import { moneyTotals } from '../lib/wallets.ts'
 import { useApp } from '../store.tsx'
 import type { CapitalCategory, CapitalItem, CapitalSide } from '../types.ts'
 import { CAPITAL_LABELS } from '../types.ts'
@@ -13,31 +13,31 @@ const DEBT_CATEGORIES: CapitalCategory[] = ['mortgage', 'loan', 'debt']
 
 export function CapitalPanel({ hidden }: { hidden: boolean }) {
   const { state, today, saveCapital, deleteCapital } = useApp()
-  const funds = totalCapital(state.txs, state.funds, today)
+  const funds = moneyTotals(state, today).total
   const picture = worth(funds, state.capital)
   const [editing, setEditing] = useState<CapitalItem | 'asset' | 'debt' | null>(null)
 
   return (
     <section className="mt-6" data-block="capital">
       <div className="mb-2 flex items-center justify-between">
-        <h2 className="font-semibold">Капитал</h2>
+        <h2 className="t-h2">Капитал</h2>
         <button id="capital-add" type="button" className="text-sm font-semibold text-accent" onClick={() => setEditing('asset')}>
           Добавить
         </button>
       </div>
       <p className="mb-3 text-xs text-muted">
-        Деньги в фондах уже входят в общий капитал. Квартиру, машину и долги добавьте отдельно — не дублируйте счета, которые лежат в фондах.
+        Деньги в фондах и кошельках уже входят в общий капитал. Квартиру, машину и долги добавьте отдельно — не дублируйте то, что уже лежит в кошельках.
       </p>
-      <div className="rounded-3xl border border-line bg-paper2 p-4">
+      <div className="rounded-card bg-surface shadow-card p-4">
         <div className="flex items-center justify-between gap-3">
-          <span className="font-medium">Деньги в фондах</span>
+          <span className="font-medium">Деньги: фонды и кошельки</span>
           <span>{formatMoney(funds, hidden)}</span>
         </div>
-        <p className="mt-1 text-xs text-muted">Считается само из конвертов.</p>
+        <p className="mt-1 text-xs text-muted">Считается само: фонды плюс все кошельки в рублях по курсу.</p>
       </div>
       <div className="mt-2 space-y-2">
         {state.capital.map((item) => (
-          <button key={item.id} type="button" onClick={() => setEditing(item)} className="block w-full rounded-3xl border border-line bg-paper2 p-4 text-left">
+          <button key={item.id} type="button" onClick={() => setEditing(item)} className="block w-full rounded-card bg-surface shadow-card p-4 text-left">
             <div className="flex items-center justify-between gap-3">
               <span>
                 <span className="mr-2 text-xs text-muted">{item.side === 'asset' ? 'Имущество' : 'Долг'}</span>
@@ -49,12 +49,12 @@ export function CapitalPanel({ hidden }: { hidden: boolean }) {
           </button>
         ))}
       </div>
-      {!hidden && assetSlices(funds, state.capital).length > 0 ? (
+      {!hidden && assetSlices(state, state.capital).length > 0 ? (
         <div className="mt-4">
-          <h3 className="mb-1 text-sm font-semibold">Из чего состоит имущество</h3>
-          <StructurePie slices={assetSlices(funds, state.capital)} />
+          <h3 className="mb-1 text-sm font-semibold">Из чего состоит капитал</h3>
+          <StructurePie slices={assetSlices(state, state.capital)} />
           <ul className="space-y-1 text-sm">
-            {assetSlices(funds, state.capital).map((slice) => (
+            {assetSlices(state, state.capital).map((slice) => (
               <li key={slice.name} className="flex items-center justify-between gap-3">
                 <span><span className="mr-2 inline-block size-2.5 rounded-full" style={{ background: slice.color }} />{slice.name}</span>
                 <span className="text-muted">{formatMoney(slice.value)}</span>
@@ -102,7 +102,7 @@ function CapitalForm({
   const [note, setNote] = useState(item?.note ?? '')
   const options = kind === 'asset' ? ASSET_CATEGORIES : DEBT_CATEGORIES
   return (
-    <div className="mt-3 rounded-3xl border border-line p-3">
+    <div className="mt-3 rounded-card border border-line p-3">
       <div className="mb-3 flex gap-2">
         <Button tone={kind === 'asset' ? 'primary' : 'ghost'} onClick={() => { setKind('asset'); setCategory('property') }}>Имущество</Button>
         <Button tone={kind === 'liability' ? 'primary' : 'ghost'} onClick={() => { setKind('liability'); setCategory('mortgage') }}>Долг</Button>

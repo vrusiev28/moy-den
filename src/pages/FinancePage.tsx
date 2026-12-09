@@ -3,14 +3,19 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Delete, Eye, EyeOff, Lock } from 'lucide-react'
 import { worth } from '../lib/capital.ts'
-import { allocationsMatch, capitalSeries, fundBalance, fundIsUsed, monthBars, monthSummary, splitByPercent, totalCapital } from '../lib/money.ts'
+import { allocationsMatch, capitalSeries, fundBalance, fundIsUsed, monthBars, monthSummary, splitByPercent } from '../lib/money.ts'
+import { categoryTotals, MONEY_PIE_COLORS } from '../lib/spending.ts'
+import { moneyTotals, usdRub } from '../lib/wallets.ts'
 import { formatMoney, formatShort, parseNum } from '../lib/format.ts'
+import { useFab } from '../lib/fab.tsx'
 import { useApp } from '../store.tsx'
-import type { Fund, MoneyTx } from '../types.ts'
+import type { Fund, MoneyTx, Wallet } from '../types.ts'
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, SPHERE_COLORS } from '../types.ts'
 import { CapitalPanel } from '../components/CapitalPanel.tsx'
-import { CapitalChart, MonthMoneyChart } from '../components/Charts.tsx'
-import { Button, Fab, Field, Segmented, Sheet } from '../components/ui.tsx'
+import { CapitalChart, MonthMoneyChart, StructurePie } from '../components/Charts.tsx'
+import { GoalsPanel } from '../components/GoalsPanel.tsx'
+import { WalletsPanel } from '../components/WalletsPanel.tsx'
+import { Button, Field, Segmented, Sheet } from '../components/ui.tsx'
 
 export function FinancePage() {
   const app = useApp()
@@ -88,12 +93,12 @@ function PinGate({ setup, onCancel, onReady }: { setup: boolean; onCancel?: () =
 
   return (
     <div data-screen="finance" className="mx-auto max-w-sm pt-4">
-      <Link to="/settings" className="text-sm text-muted">← Настройки</Link>
+      <Link to="/more" className="text-sm text-muted">← Ещё</Link>
       <div className="mt-8 text-center">
-        <div className="mx-auto grid size-14 place-items-center rounded-2xl border border-line bg-paper2">
+        <div className="mx-auto grid size-14 place-items-center rounded-inner bg-surface shadow-card">
           <Lock />
         </div>
-        <h1 className="mt-4 font-display text-2xl">Финансы</h1>
+        <h1 className="t-title mt-4">Финансы</h1>
         <p className="mt-1 text-sm text-muted">{title}</p>
       </div>
       <div className={`mt-6 flex justify-center gap-3 ${shake ? 'shake' : ''}`} onAnimationEnd={() => setShake(false)}>
@@ -112,7 +117,7 @@ function PinGate({ setup, onCancel, onReady }: { setup: boolean; onCancel?: () =
               key={key}
               type="button"
               disabled={wait > 0}
-              className="grid h-16 place-items-center rounded-2xl bg-paper2 text-xl font-semibold disabled:opacity-40"
+              className="num mx-auto grid size-[72px] place-items-center rounded-full bg-surface2 text-[28px] leading-8 font-extrabold shadow-card transition-transform duration-100 active:scale-95 disabled:opacity-40"
               onClick={() => {
                 if (wait > 0) return
                 setError('')
@@ -164,10 +169,12 @@ function Dashboard({ onChangePin }: { onChangePin: () => void }) {
   const app = useApp()
   const { state, today, amountsVisible, toggleAmounts, lockFinance, deleteTx, deleteFund } = app
   const hidden = !amountsVisible
-  const total = totalCapital(state.txs, state.funds)
+  const money = moneyTotals(state)
+  const total = money.total
   const summary = monthSummary(state.txs, today)
   const [sheet, setSheet] = useState<'income' | 'expense' | 'transfer' | 'fund' | null>(null)
   const [menu, setMenu] = useState(false)
+  useFab('Добавить операцию', () => setMenu(true))
   const [fundEdit, setFundEdit] = useState<Fund | null>(null)
   const [showAll, setShowAll] = useState(false)
   const txs = [...state.txs].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.id < b.id ? 1 : -1))
@@ -178,24 +185,25 @@ function Dashboard({ onChangePin }: { onChangePin: () => void }) {
       <div className="flex items-start justify-between gap-3">
         <div>
           <Link to="/more" className="text-sm text-muted">← Ещё</Link>
-          <h1 className="mt-2 font-display text-2xl">Финансы</h1>
+          <h1 className="t-title mt-2">Финансы</h1>
         </div>
         <div className="flex gap-2">
-          <button type="button" aria-label={hidden ? 'Показать суммы' : 'Скрыть суммы'} className="grid size-10 place-items-center rounded-full border border-line bg-paper2" onClick={toggleAmounts}>
+          <button type="button" aria-label={hidden ? 'Показать суммы' : 'Скрыть суммы'} className="grid size-10 place-items-center rounded-full border border-line bg-surface" onClick={toggleAmounts}>
             {hidden ? <Eye size={18} /> : <EyeOff size={18} />}
           </button>
-          <button type="button" aria-label="Закрыть раздел" className="grid size-10 place-items-center rounded-full border border-line bg-paper2" onClick={lockFinance}>
+          <button type="button" aria-label="Закрыть раздел" className="grid size-10 place-items-center rounded-full border border-line bg-surface" onClick={lockFinance}>
             <Lock size={18} />
           </button>
         </div>
       </div>
       <p className="mt-1 text-sm text-muted">{hidden ? 'Суммы скрыты. Нажмите глаз, чтобы показать.' : 'Суммы видны только вам, пока раздел открыт.'}</p>
 
-      <section className="mt-4 rounded-3xl border border-line bg-paper2 p-4" data-block="net-worth">
+      <section className="mt-4 rounded-card bg-surface shadow-card p-4" data-block="net-worth">
         <div className="text-sm text-muted">Общий капитал</div>
-        <div className="mt-1 font-display text-3xl">{formatMoney(worth(total, state.capital).net, hidden)}</div>
-        <div className="mt-3 grid grid-cols-3 gap-2 text-sm">
-          <Stat label="В фондах" value={formatMoney(total, hidden)} />
+        <div className="mt-1 font-extrabold tracking-tight text-3xl">{formatMoney(worth(total, state.capital).net, hidden)}</div>
+        <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
+          <Stat label="Фонды" value={formatMoney(money.funds, hidden)} />
+          <Stat label="Кошельки" value={formatMoney(money.wallets, hidden)} />
           <Stat label="Имущество" value={formatMoney(worth(total, state.capital).otherAssets, hidden)} />
           <Stat label="Долги" value={formatMoney(worth(total, state.capital).liabilities, hidden)} />
         </div>
@@ -207,9 +215,12 @@ function Dashboard({ onChangePin }: { onChangePin: () => void }) {
         {!hidden && summary.saved < 0 ? <p className="mt-2 text-xs text-bad">В этом месяце расходы выше доходов.</p> : null}
       </section>
 
-      <section className="mt-4">
+      <GoalsPanel hidden={hidden} />
+      <WalletsPanel hidden={hidden} />
+
+      <section className="mt-6">
         <div className="mb-2 flex items-center justify-between">
-          <h2 className="font-semibold">Фонды</h2>
+          <h2 className="t-h2">Фонды</h2>
           <button type="button" className="text-sm font-semibold text-accent" onClick={() => { setFundEdit(null); setSheet('fund') }}>
             Добавить
           </button>
@@ -220,7 +231,7 @@ function Dashboard({ onChangePin }: { onChangePin: () => void }) {
             const balance = fundBalance(state.txs, fund.id)
             const ratio = fund.goal && fund.goal > 0 ? Math.max(0, Math.min(1, balance / fund.goal)) : null
             return (
-              <button key={fund.id} type="button" onClick={() => { setFundEdit(fund); setSheet('fund') }} className="block w-full rounded-3xl border border-line bg-paper2 p-4 text-left">
+              <button key={fund.id} type="button" onClick={() => { setFundEdit(fund); setSheet('fund') }} className="block w-full rounded-card bg-surface shadow-card p-4 text-left">
                 <div className="flex items-center justify-between gap-3">
                   <span className="font-medium"><span className="mr-2 inline-block size-2.5 rounded-full" style={{ background: fund.color }} />{fund.name}</span>
                   <span>{formatMoney(balance, hidden)}</span>
@@ -260,11 +271,13 @@ function Dashboard({ onChangePin }: { onChangePin: () => void }) {
         </>
       ) : null}
 
+      {!hidden ? <MonthCategories /> : null}
+
       <section className="mt-6">
         <h2 className="mb-2 font-semibold">Операции</h2>
         <div className="space-y-2">
           {visibleTx.map((tx) => (
-            <TxRow key={tx.id} tx={tx} hidden={hidden} funds={state.funds} onDelete={() => deleteTx(tx.id)} />
+            <TxRow key={tx.id} tx={tx} hidden={hidden} funds={state.funds} wallets={state.wallets} onDelete={() => deleteTx(tx.id)} />
           ))}
           {txs.length === 0 ? <p className="text-sm text-muted">Пока нет операций.</p> : null}
         </div>
@@ -281,7 +294,6 @@ function Dashboard({ onChangePin }: { onChangePin: () => void }) {
         Сменить PIN
       </button>
 
-      <Fab label="Добавить операцию" onClick={() => setMenu(true)} />
       <Sheet open={menu} title="Что добавить" onClose={() => setMenu(false)}>
         <div className="grid gap-2">
           <Button onClick={() => { setMenu(false); setSheet('income') }}>Доход</Button>
@@ -324,15 +336,16 @@ function Stat({ label, value, warn }: { label: string; value: string; warn?: boo
   )
 }
 
-function TxRow({ tx, hidden, funds, onDelete }: { tx: MoneyTx; hidden: boolean; funds: Fund[]; onDelete: () => void }) {
+function TxRow({ tx, hidden, funds, wallets, onDelete }: { tx: MoneyTx; hidden: boolean; funds: Fund[]; wallets: Wallet[]; onDelete: () => void }) {
   const name = (id?: string) => funds.find((fund) => fund.id === id)?.name ?? 'фонд'
+  const walletName = wallets.find((wallet) => wallet.id === tx.walletId)?.name
   const sign = tx.kind === 'income' ? '+' : tx.kind === 'expense' ? '−' : ''
   const detail =
     tx.kind === 'transfer'
       ? `${name(tx.fromFundId)} → ${name(tx.toFundId)}`
       : tx.kind === 'expense'
-        ? `${tx.category} · ${name(tx.fundId)}`
-        : tx.category
+        ? `${tx.category} · ${walletName ?? name(tx.fundId)}`
+        : walletName ? `${tx.category} · ${walletName}` : tx.category
   return (
     <div className="flex items-center gap-2 rounded-2xl border border-line px-3 py-2">
       <div className="min-w-0 flex-1">
@@ -367,9 +380,28 @@ function IncomeForm({ onClose }: { onClose: () => void }) {
   const [manual, setManual] = useState<Record<string, string>>({})
   const [remember, setRemember] = useState(true)
   const [error, setError] = useState('')
+  const [target, setTarget] = useState<Target>(() => (state.funds.length > 0 ? 'split' : fiatWallets(state.wallets)[0] ? `wallet:${fiatWallets(state.wallets)[0].id}` : 'split'))
   const amount = parseNum(amountRaw) ?? 0
 
   const save = () => {
+    if (target !== 'split') {
+      if (amount <= 0) {
+        setError('Укажите сумму.')
+        return
+      }
+      const parts = walletParts(state.wallets, state.rates, target, amount)
+      saveTx({
+        id: crypto.randomUUID(),
+        kind: 'income',
+        date,
+        category,
+        comment: comment.trim(),
+        ...parts,
+        allocations: target.startsWith('fund:') ? [{ fundId: target.slice(5), amount }] : [],
+      })
+      onClose()
+      return
+    }
     if (amount <= 0 || state.funds.length === 0) {
       setError(state.funds.length === 0 ? 'Сначала добавьте фонд.' : 'Укажите сумму.')
       return
@@ -409,12 +441,12 @@ function IncomeForm({ onClose }: { onClose: () => void }) {
   return (
     <div>
       <Field label="Дата"><input className="field" type="date" value={date} onChange={(event) => setDate(event.target.value)} /></Field>
-      <Field label="Сумма, ₽"><input className="field" inputMode="decimal" value={amountRaw} onChange={(event) => setAmountRaw(event.target.value)} /></Field>
-      <Field label="Категория">
-        <input className="field" list="income-cats" value={category} onChange={(event) => setCategory(event.target.value)} />
-        <datalist id="income-cats">{INCOME_CATEGORIES.map((item) => <option key={item} value={item} />)}</datalist>
-      </Field>
+      <Field label={target === 'split' ? 'Сумма, ₽' : amountLabel(state.wallets, target)}><input className="field" inputMode="decimal" value={amountRaw} onChange={(event) => setAmountRaw(event.target.value)} autoFocus /></Field>
+      <Field label="Категория"><CategoryChips list={INCOME_CATEGORIES} value={category} onChange={setCategory} /></Field>
+      <Field label="Куда зачислить"><TargetSelect value={target} onChange={setTarget} allowSplit /></Field>
       <Field label="Комментарий"><input className="field" value={comment} onChange={(event) => setComment(event.target.value)} /></Field>
+      {target === 'split' ? (
+      <>
       <div className="mb-3">
         <Segmented
           value={mode}
@@ -454,10 +486,72 @@ function IncomeForm({ onClose }: { onClose: () => void }) {
           {formatMoney(amount - state.funds.reduce((sum, fund) => sum + (parseNum(manual[fund.id] ?? '') ?? 0), 0))}
         </p>
       ) : null}
+      </>
+      ) : null}
       {error ? <p className="mt-2 text-sm text-bad">{error}</p> : null}
       <div className="mt-3"><Button onClick={save}>Сохранить доход</Button></div>
     </div>
   )
+}
+
+/** Куда относится операция: фонд (рублёвый конверт) или кошелёк. Крипта сюда не входит: операции ведутся в рублях и долларах. */
+type Target = `fund:${string}` | `wallet:${string}` | 'split'
+
+function CategoryChips({ list, value, onChange }: { list: string[]; value: string; onChange: (value: string) => void }) {
+  const options = list.includes(value) ? list : [...list, value]
+  return (
+    <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Категория">
+      {options.map((item) => (
+        <button
+          key={item}
+          type="button"
+          role="radio"
+          aria-checked={value === item}
+          onClick={() => onChange(item)}
+          className={`rounded-full border px-3 py-1.5 text-sm ${value === item ? 'border-ink bg-ink text-paper' : 'border-line'}`}
+        >
+          {item}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function fiatWallets(wallets: Wallet[]): Wallet[] {
+  return wallets.filter((wallet) => wallet.kind !== 'crypto')
+}
+
+function TargetSelect({ value, onChange, allowSplit }: { value: Target; onChange: (value: Target) => void; allowSplit?: boolean }) {
+  const { state } = useApp()
+  return (
+    <select className="field" value={value} onChange={(event) => onChange(event.target.value as Target)} aria-label="Кошелёк">
+      {allowSplit ? <option value="split">По фондам (проценты)</option> : null}
+      <optgroup label="Кошельки">
+        {fiatWallets(state.wallets).map((wallet) => (
+          <option key={wallet.id} value={`wallet:${wallet.id}`}>{wallet.name}</option>
+        ))}
+      </optgroup>
+      <optgroup label="Фонды">
+        {state.funds.map((fund) => (
+          <option key={fund.id} value={`fund:${fund.id}`}>{fund.name}</option>
+        ))}
+      </optgroup>
+    </select>
+  )
+}
+
+/** Из введённой суммы получаем рубли для отчётов и сумму в единицах кошелька. */
+function walletParts(wallets: Wallet[], rates: Parameters<typeof usdRub>[0], target: Target, value: number) {
+  if (!target.startsWith('wallet:')) return { amount: value }
+  const wallet = wallets.find((item) => item.id === target.slice(7))
+  if (!wallet) return { amount: value }
+  const rub = wallet.currency === 'USD' ? Math.round(value * usdRub(rates).value * 100) / 100 : value
+  return { amount: rub, walletId: wallet.id, walletAmount: value }
+}
+
+function amountLabel(wallets: Wallet[], target: Target): string {
+  const wallet = target.startsWith('wallet:') ? wallets.find((item) => item.id === target.slice(7)) : undefined
+  return wallet?.currency === 'USD' ? 'Сумма, $' : 'Сумма, ₽'
 }
 
 function ExpenseForm({ onClose }: { onClose: () => void }) {
@@ -466,40 +560,64 @@ function ExpenseForm({ onClose }: { onClose: () => void }) {
   const [amountRaw, setAmountRaw] = useState('')
   const [category, setCategory] = useState(EXPENSE_CATEGORIES[0])
   const [comment, setComment] = useState('')
-  const [fundId, setFundId] = useState(state.funds[0]?.id ?? '')
+  const [target, setTarget] = useState<Target>(() => (fiatWallets(state.wallets)[0] ? `wallet:${fiatWallets(state.wallets)[0].id}` : `fund:${state.funds[0]?.id ?? ''}`))
   const [error, setError] = useState('')
   const amount = parseNum(amountRaw) ?? 0
+  const fundId = target.startsWith('fund:') ? target.slice(5) : ''
   const balance = fundId ? fundBalance(state.txs, fundId) : 0
 
   return (
     <div>
       <Field label="Дата"><input className="field" type="date" value={date} onChange={(event) => setDate(event.target.value)} /></Field>
-      <Field label="Сумма, ₽"><input className="field" inputMode="decimal" value={amountRaw} onChange={(event) => setAmountRaw(event.target.value)} /></Field>
-      <Field label="Категория">
-        <input className="field" list="expense-cats" value={category} onChange={(event) => setCategory(event.target.value)} />
-        <datalist id="expense-cats">{EXPENSE_CATEGORIES.map((item) => <option key={item} value={item} />)}</datalist>
-      </Field>
-      <Field label="Из фонда">
-        <select className="field" value={fundId} onChange={(event) => setFundId(event.target.value)}>
-          {state.funds.map((fund) => <option key={fund.id} value={fund.id}>{fund.name}</option>)}
-        </select>
-      </Field>
+      <Field label={amountLabel(state.wallets, target)}><input className="field" inputMode="decimal" value={amountRaw} onChange={(event) => setAmountRaw(event.target.value)} autoFocus /></Field>
+      <Field label="Категория"><CategoryChips list={EXPENSE_CATEGORIES} value={category} onChange={setCategory} /></Field>
+      <Field label="Из кошелька или фонда"><TargetSelect value={target} onChange={setTarget} /></Field>
       <Field label="Комментарий"><input className="field" value={comment} onChange={(event) => setComment(event.target.value)} /></Field>
-      {amountsVisible && amount > balance ? <p className="mb-2 text-sm text-warn">Сумма больше остатка фонда. Сохранить всё равно можно.</p> : null}
+      {amountsVisible && fundId && amount > balance ? <p className="mb-2 text-sm text-warn">Сумма больше остатка фонда. Сохранить всё равно можно.</p> : null}
       {error ? <p className="mb-2 text-sm text-bad">{error}</p> : null}
       <Button
         onClick={() => {
-          if (amount <= 0 || !fundId) {
-            setError('Укажите сумму и фонд.')
+          if (amount <= 0 || target === 'fund:' || target === 'split') {
+            setError('Укажите сумму и кошелёк.')
             return
           }
-          saveTx({ id: crypto.randomUUID(), kind: 'expense', date, amount, category, comment: comment.trim(), fundId })
+          const parts = walletParts(state.wallets, state.rates, target, amount)
+          saveTx({
+            id: crypto.randomUUID(),
+            kind: 'expense',
+            date,
+            category,
+            comment: comment.trim(),
+            ...parts,
+            ...(fundId ? { fundId } : {}),
+          })
           onClose()
         }}
       >
         Сохранить расход
       </Button>
     </div>
+  )
+}
+
+function MonthCategories() {
+  const { state, today } = useApp()
+  const rows = categoryTotals(state.txs, today, 'expense')
+  if (rows.length === 0) return null
+  const slices = rows.map((row, index) => ({ name: row.category, value: row.total, color: MONEY_PIE_COLORS[index % MONEY_PIE_COLORS.length] }))
+  return (
+    <section className="mt-6" data-block="month-categories">
+      <h2 className="mb-1 font-semibold">Расходы по категориям за месяц</h2>
+      <StructurePie slices={slices} />
+      <ul className="space-y-1 text-sm">
+        {slices.map((slice) => (
+          <li key={slice.name} className="flex items-center justify-between gap-3">
+            <span><span className="mr-2 inline-block size-2.5 rounded-full" style={{ background: slice.color }} />{slice.name}</span>
+            <span className="text-muted">{formatMoney(slice.value)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 

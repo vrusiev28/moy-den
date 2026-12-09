@@ -3,12 +3,13 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { addDays, addMonths, daysOfMonthGrid, parts, startOfWeek, weekdayMon1 } from '../lib/dates.ts'
 import { capFirst, cx, formatLong, formatMonth, formatShort, formatWeekday } from '../lib/format.ts'
 import { isDoneOn, tasksOnDate } from '../lib/tasks.ts'
+import { useFab } from '../lib/fab.tsx'
 import { useApp } from '../store.tsx'
 import type { Task } from '../types.ts'
 import { WEEKDAYS } from '../types.ts'
 import { TaskForm } from '../components/TaskForm.tsx'
 import { TaskRow } from '../components/TaskRow.tsx'
-import { Empty, Fab, Segmented, Sheet } from '../components/ui.tsx'
+import { Empty, Segmented, Sheet } from '../components/ui.tsx'
 
 type View = 'day' | 'week' | 'month'
 
@@ -17,6 +18,7 @@ export function CalendarPage() {
   const [cursor, setCursor] = useState(today)
   const [view, setView] = useState<View>('week')
   const [editing, setEditing] = useState<Task | 'new' | null>(null)
+  useFab('Добавить задачу', () => openNew(cursor))
   const [createDate, setCreateDate] = useState(today)
 
   const shift = (direction: number) => {
@@ -35,7 +37,7 @@ export function CalendarPage() {
   return (
     <div data-screen="calendar">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h1 className="font-display text-2xl">Календарь</h1>
+        <h1 className="t-title">Календарь</h1>
         <button type="button" className="text-sm font-semibold text-accent" onClick={() => setCursor(today)}>
           Сегодня
         </button>
@@ -71,7 +73,7 @@ export function CalendarPage() {
                 setCursor(day)
                 document.getElementById(`day-${day}`)?.scrollIntoView({ inline: 'start', block: 'nearest', behavior: 'smooth' })
               }}
-              className={cx('rounded-2xl px-1 py-2 text-center', selected ? 'bg-ink text-paper' : 'bg-paper2', day === today && !selected && 'ring-1 ring-accent')}
+              className={cx('rounded-2xl px-1 py-2 text-center', selected ? 'bg-ink text-paper' : 'bg-surface', day === today && !selected && 'ring-1 ring-accent')}
             >
               <div className="text-[10px] uppercase">{WEEKDAYS[weekdayMon1(day) - 1]}</div>
               <div className="font-semibold">{Number(day.slice(8))}</div>
@@ -89,7 +91,7 @@ export function CalendarPage() {
       {view === 'week' ? (
         <div className="mt-4 -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2">
           {week.map((day) => (
-            <section key={day} id={`day-${day}`} className="w-[78vw] max-w-sm shrink-0 snap-start rounded-3xl border border-line bg-paper2 p-3">
+            <section key={day} id={`day-${day}`} className="w-[78vw] max-w-sm shrink-0 snap-start rounded-card bg-surface shadow-card p-3">
               <div className="mb-2 flex items-center justify-between">
                 <button type="button" className="text-left" onClick={() => setCursor(day)}>
                   <div className="text-xs text-muted">{capFirst(formatWeekday(day))}</div>
@@ -114,7 +116,6 @@ export function CalendarPage() {
       ) : null}
       {view === 'month' ? <DayList date={cursor} onOpen={setEditing} onToggle={(task) => toggleTask(task.id, cursor)} /> : null}
 
-      <Fab label="Добавить задачу" onClick={() => openNew(cursor)} />
       <Sheet open={editing !== null} title={editing && editing !== 'new' ? 'Задача' : 'Новая задача'} onClose={() => setEditing(null)}>
         {editing ? (
           <TaskForm task={editing === 'new' ? undefined : editing} presetDate={createDate} onClose={() => setEditing(null)} />
@@ -195,7 +196,7 @@ function MonthGrid({ cursor, onPick }: { cursor: string; onPick: (day: string) =
               onClick={() => onPick(day)}
               className={cx(
                 'min-h-12 rounded-xl py-1 text-sm',
-                day === cursor ? 'bg-ink text-paper' : 'bg-paper2',
+                day === cursor ? 'bg-ink text-paper' : 'bg-surface',
                 outside && day !== cursor && 'opacity-40',
                 day === today && day !== cursor && 'ring-1 ring-accent',
               )}
@@ -203,7 +204,7 @@ function MonthGrid({ cursor, onPick }: { cursor: string; onPick: (day: string) =
               {Number(day.slice(8))}
               <div className="mt-1 flex justify-center gap-0.5">
                 {colors.map((color) => (
-                  <span key={color} className="size-1.5 rounded-full" style={{ background: day === cursor ? 'var(--paper)' : color }} />
+                  <span key={color} className="size-1.5 rounded-full" style={{ background: day === cursor ? 'var(--bg)' : color }} />
                 ))}
               </div>
             </button>

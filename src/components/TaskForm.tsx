@@ -3,7 +3,7 @@ import { weekdayMon1 } from '../lib/dates.ts'
 import { useApp } from '../store.tsx'
 import type { Priority, Task } from '../types.ts'
 import { WEEKDAYS } from '../types.ts'
-import { Button, Chip, Field } from './ui.tsx'
+import { Button, Chip, Field, SpherePicker } from './ui.tsx'
 
 export function TaskForm({
   task,
@@ -63,6 +63,9 @@ export function TaskForm({
       <Field label="Что сделать">
         <input className="field" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Например, позвонить маме" autoFocus />
       </Field>
+      <Field label="Сфера">
+        <SpherePicker spheres={state.spheres} value={sphereId} onChange={setSphereId} />
+      </Field>
       <div className="grid grid-cols-2 gap-2">
         <Field label="Дата">
           <input className="field" type="date" value={date} onChange={(event) => setDate(event.target.value)} />
@@ -74,25 +77,7 @@ export function TaskForm({
       <button type="button" className="mb-3 text-sm text-muted" onClick={() => setDate('')}>
         Без даты — попадёт во входящие
       </button>
-      <Field label="Сфера">
-        <div className="flex gap-2 overflow-x-auto pb-1">
-          {state.spheres.map((sphere) => (
-            <button
-              key={sphere.id}
-              type="button"
-              onClick={() => setSphereId(sphere.id)}
-              className="shrink-0 rounded-full border px-3 py-1.5 text-sm"
-              style={{
-                borderColor: sphereId === sphere.id ? sphere.color : 'var(--line)',
-                background: sphereId === sphere.id ? sphere.color : 'transparent',
-                color: sphereId === sphere.id ? '#fff' : 'inherit',
-              }}
-            >
-              {sphere.icon} {sphere.name}
-            </button>
-          ))}
-        </div>
-      </Field>
+
       <div className="mb-3 flex items-center justify-between rounded-2xl border border-line px-3 py-3">
         <span className="text-sm">Семейная задача</span>
         <button

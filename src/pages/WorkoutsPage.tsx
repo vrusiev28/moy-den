@@ -5,22 +5,19 @@ import { formatKg, formatShort, parseNum, plural } from '../lib/format.ts'
 import { useApp } from '../store.tsx'
 import type { SessionExercise, WorkoutPlan, WorkoutSession } from '../types.ts'
 import { WEEKDAYS } from '../types.ts'
-import { ExerciseChart, WeightChart } from '../components/Charts.tsx'
+import { ExerciseChart } from '../components/Charts.tsx'
 import { Button, CheckBox, Empty, Field, Sheet } from '../components/ui.tsx'
 
 export function WorkoutsPage() {
-  const { state, today, saveSession, deleteSession, savePlan, deletePlan, addWeight, deleteWeight } = useApp()
+  const { state, today, saveSession, deleteSession, savePlan, deletePlan } = useApp()
   const names = exerciseNames(state.sessions)
   const [exercise, setExercise] = useState(names.includes('Жим лёжа') ? 'Жим лёжа' : (names[0] ?? ''))
   const [planEdit, setPlanEdit] = useState<WorkoutPlan | 'new' | null>(null)
   const [newWeekday, setNewWeekday] = useState(1)
-  const [kg, setKg] = useState('')
-  const [weightDate, setWeightDate] = useState(today)
   const series = exerciseSeries(state.sessions, exercise)
   const weekday = weekdayMon1(today)
   const todayPlans = plansOnWeekday(state.plans, weekday)
   const streak = workoutStreak(state.plans, state.sessions, today)
-  const weights = [...state.weights].sort((a, b) => (a.date < b.date ? 1 : -1))
 
   const start = (plan: WorkoutPlan) => {
     const existing = state.sessions.find((session) => session.date === today && session.planId === plan.id)
@@ -41,14 +38,14 @@ export function WorkoutsPage() {
 
   return (
     <div data-screen="workouts">
-      <h1 className="font-display text-2xl">Тренировки</h1>
+      <h1 className="t-title">Тренировки</h1>
       <p className="mt-1 text-sm text-muted">
         План: пн / ср / пт, 08:00, зал. Серия тренировок: {streak} {plural(streak, 'занятие', 'занятия', 'занятий')} подряд.
       </p>
 
       <section className="mt-4 space-y-3">
         {todayPlans.length === 0 ? (
-          <div className="rounded-3xl border border-line bg-paper2 p-4">
+          <div className="rounded-card bg-surface shadow-card p-4">
             <div className="font-semibold">Сегодня выходной по плану</div>
             <button type="button" className="mt-2 text-sm font-semibold text-accent" onClick={startFree}>
               Свободная тренировка
@@ -58,7 +55,7 @@ export function WorkoutsPage() {
           todayPlans.map((plan) => {
             const session = state.sessions.find((item) => item.date === today && item.planId === plan.id)
             return (
-              <article key={plan.id} className="rounded-3xl border border-line bg-paper2 p-4">
+              <article key={plan.id} className="rounded-card bg-surface shadow-card p-4">
                 <div className="text-xs text-muted">{plan.time} · {plan.place}</div>
                 <h2 className="mt-1 text-lg font-semibold">{plan.title}</h2>
                 {session ? (
@@ -82,7 +79,7 @@ export function WorkoutsPage() {
         {state.sessions
           .filter((session) => session.date === today && !session.planId)
           .map((session) => (
-            <article key={session.id} className="rounded-3xl border border-line bg-paper2 p-4">
+            <article key={session.id} className="rounded-card bg-surface shadow-card p-4">
               <h2 className="text-lg font-semibold">{session.title}</h2>
               <Logger session={session} onChange={saveSession} onDelete={() => deleteSession(session.id)} />
             </article>
@@ -92,7 +89,7 @@ export function WorkoutsPage() {
       <section className="mt-6" data-block="exercise-chart">
         <div className="mb-2 flex items-end justify-between gap-3">
           <div>
-            <h2 className="font-semibold">Прогресс упражнения</h2>
+            <h2 className="t-h2">Прогресс упражнения</h2>
             <p className="text-xs text-muted">Оранжевый — максимальный вес, синий — объём (повторы × кг).</p>
           </div>
         </div>
@@ -114,39 +111,10 @@ export function WorkoutsPage() {
         )}
       </section>
 
-      <section className="mt-6">
-        <h2 className="font-semibold">Вес тела</h2>
-        <p className="text-xs text-muted">Старт {formatKg(state.profile.startWeight)}. Пунктир на графике — эта отметка.</p>
-        <div className="mt-3 grid grid-cols-[1fr_1fr_auto] gap-2">
-          <input className="field" type="date" value={weightDate} onChange={(event) => setWeightDate(event.target.value)} />
-          <input className="field" inputMode="decimal" placeholder="85" value={kg} onChange={(event) => setKg(event.target.value)} />
-          <button
-            type="button"
-            className="rounded-2xl bg-accent px-3 font-semibold text-accentink"
-            onClick={() => {
-              const value = parseNum(kg)
-              if (value === null || value <= 0 || !weightDate) return
-              addWeight({ id: crypto.randomUUID(), date: weightDate, kg: Math.round(value * 10) / 10 })
-              setKg('')
-            }}
-          >
-            Ок
-          </button>
-        </div>
-        {weights.length > 0 ? <div className="mt-3"><WeightChart data={weights} start={state.profile.startWeight} /></div> : null}
-        <ul className="mt-2 space-y-1 text-sm">
-          {weights.slice(0, 6).map((entry) => (
-            <li key={entry.id} className="flex items-center justify-between text-muted">
-              <span>{formatShort(entry.date)} · {formatKg(entry.kg)}{entry.seed ? ' · пример' : ''}</span>
-              <button type="button" className="text-bad" onClick={() => deleteWeight(entry.id)}>убрать</button>
-            </li>
-          ))}
-        </ul>
-      </section>
 
       <section className="mt-6">
         <div className="mb-2 flex items-center justify-between">
-          <h2 className="font-semibold">Расписание</h2>
+          <h2 className="t-h2">Расписание</h2>
           <button
             type="button"
             className="text-sm font-semibold text-accent"
@@ -162,7 +130,7 @@ export function WorkoutsPage() {
           {WEEKDAYS.map((label, index) => {
             const dayPlans = plansOnWeekday(state.plans, index + 1)
             return (
-              <div key={label} className="rounded-2xl border border-line bg-paper2 px-3 py-3">
+              <div key={label} className="rounded-inner bg-surface shadow-card px-3 py-3">
                 <div className="text-xs text-muted">{label}</div>
                 {dayPlans.length === 0 ? <div className="text-sm">Выходной</div> : null}
                 {dayPlans.map((plan) => (

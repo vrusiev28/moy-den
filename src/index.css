@@ -1,124 +1,202 @@
-@import 'tailwindcss';
+@import "tailwindcss";
 
+/* Dark mode = class "dark" on <html> (как уже сделано в приложении) */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* ---------- 1. ЦВЕТОВЫЕ ТОКЕНЫ (CSS-переменные) ---------- */
 :root {
-  --paper: #f3eee6;
-  --paper-2: #fffaf3;
-  --ink: #1c1612;
-  --muted: #73685f;
-  --line: #e3d8cb;
-  --accent: #c4552a;
-  --accent-ink: #fff8f3;
-  --good: #1d7a4a;
-  --warn: #9a5b12;
-  --bad: #b42318;
+  --bg: #F6F2EC;          /* фон экрана (тёплая бумага) */
+  --bg-2: #EFE9E1;        /* вложенные плашки, трек прогресса */
+  --surface: #FFFFFF;     /* карточки */
+  --surface-2: #FBF8F4;   /* поднятые элементы внутри карточки */
+  --ink: #1F1B17;         /* основной текст */
+  --ink-2: #6B6259;       /* вторичный текст */
+  --ink-3: #8A8075;       /* плейсхолдеры, декоративные иконки (не для мелкого текста) */
+  --line: #E9E1D7;        /* границы, разделители */
+  --accent: #B94D23;      /* единственный акцент */
+  --accent-soft: #F8E6DB; /* фон под акцентом */
+  --on-accent: #FFFFFF;
+  --glass: rgba(255, 255, 255, 0.62);
+  --glass-line: rgba(255, 255, 255, 0.7);
+
+  /* сферы: base — заливка, ink — текст/иконка на tint, tint — мягкий фон */
+  --biz: #5B7BE8; --biz-ink: #3552C4; --biz-tint: #E9EEFC;
+  --fin: #3FA57C; --fin-ink: #1F7A58; --fin-tint: #E3F4EC;
+  --hlt: #E2607F; --hlt-ink: #B8365A; --hlt-tint: #FCE9EE;
+  --fam: #E2A230; --fam-ink: #946006; --fam-tint: #FBF0D9;
+  --grw: #8F6CDD; --grw-ink: #6A45BD; --grw-tint: #EFE9FA;
+  --spi: #37A9BA; --spi-ink: #14707F; --spi-tint: #E0F3F6;
+
+  --oth: #8A8075; --oth-ink: #6B6259; --oth-tint: #EFE9E1;
+  --good: #1F7A58; --warn: #946006; --bad: #B42318;
   color-scheme: light;
+
+  --sh-card: 0 1px 2px rgba(70, 45, 20, .05), 0 10px 28px -10px rgba(70, 45, 20, .14);
+  --sh-glass: 0 1px 0 rgba(255,255,255,.8) inset, 0 12px 32px -8px rgba(70, 45, 20, .22);
+  --aff-grad: linear-gradient(135deg, #FBE7DA 0%, #F8EFE4 52%, #EFE8F7 100%);
 }
 
-html.dark {
-  --paper: #12100e;
-  --paper-2: #1d1a17;
-  --ink: #f6f0e8;
-  --muted: #b3a79c;
-  --line: #342e29;
-  --accent: #e3895a;
-  --accent-ink: #2a140c;
-  --good: #8fd0a8;
-  --warn: #e0b15a;
-  --bad: #f0a8a0;
+.dark {
+  --bg: #131110;
+  --bg-2: #211D1B;
+  --surface: #1D1A18;
+  --surface-2: #26221F;
+  --ink: #F5F0EA;
+  --ink-2: #A99F95;
+  --ink-3: #7C736A;
+  --line: #302B27;
+  --accent: #EE8458;
+  --accent-soft: #3A2218;
+  --on-accent: #1A0F0A;
+  --glass: rgba(34, 30, 28, 0.58);
+  --glass-line: rgba(255, 255, 255, 0.10);
+
+  --biz: #8CA3F5; --biz-ink: #8CA3F5; --biz-tint: #1E2436;
+  --fin: #6CCBA0; --fin-ink: #6CCBA0; --fin-tint: #172A22;
+  --hlt: #F28CA6; --hlt-ink: #F28CA6; --hlt-tint: #331E26;
+  --fam: #F0BD5C; --fam-ink: #F0BD5C; --fam-tint: #30271A;
+  --grw: #B79CF2; --grw-ink: #B79CF2; --grw-tint: #261F38;
+  --spi: #66C6D5; --spi-ink: #66C6D5; --spi-tint: #15292D;
+
+  --oth: #A99F95; --oth-ink: #A99F95; --oth-tint: #26221F;
+  --good: #8fd0a8; --warn: #e0b15a; --bad: #f0a8a0;
   color-scheme: dark;
+
+  --sh-card: 0 0 0 1px rgba(255,255,255,.04);        /* в тёмной теме без теней — только граница */
+  --sh-glass: 0 1px 0 rgba(255,255,255,.08) inset, 0 12px 32px -8px rgba(0,0,0,.6);
+  --aff-grad: linear-gradient(135deg, #3A2218 0%, #2A211C 55%, #261F33 100%);
 }
 
+/* Сфера задаётся атрибутом: <div data-sphere="biz"> → классы bg-s, text-s-ink, bg-s-tint */
+[data-sphere="biz"] { --s: var(--biz); --s-ink: var(--biz-ink); --s-tint: var(--biz-tint); }
+[data-sphere="fin"] { --s: var(--fin); --s-ink: var(--fin-ink); --s-tint: var(--fin-tint); }
+[data-sphere="hlt"] { --s: var(--hlt); --s-ink: var(--hlt-ink); --s-tint: var(--hlt-tint); }
+[data-sphere="fam"] { --s: var(--fam); --s-ink: var(--fam-ink); --s-tint: var(--fam-tint); }
+[data-sphere="grw"] { --s: var(--grw); --s-ink: var(--grw-ink); --s-tint: var(--grw-tint); }
+[data-sphere="spi"] { --s: var(--spi); --s-ink: var(--spi-ink); --s-tint: var(--spi-tint); }
+[data-sphere="oth"] { --s: var(--oth); --s-ink: var(--oth-ink); --s-tint: var(--oth-tint); }
+
+/* ---------- Tailwind v4: подключаем токены как утилиты ---------- */
 @theme inline {
-  --font-sans: 'Manrope', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Unbounded', 'Manrope', sans-serif;
-  --color-paper: var(--paper);
-  --color-paper2: var(--paper-2);
-  --color-ink: var(--ink);
-  --color-muted: var(--muted);
-  --color-line: var(--line);
-  --color-accent: var(--accent);
-  --color-accentink: var(--accent-ink);
+  --font-sans: "Manrope Variable", "Manrope", ui-sans-serif, system-ui, -apple-system, "SF Pro Text", sans-serif;
+
+  /* алиасы прежних имён токенов — чтобы весь код получил новую палитру */
+  --color-paper: var(--bg);
+  --color-paper2: var(--surface);
+  --color-muted: var(--ink-2);
+  --color-accentink: var(--on-accent);
   --color-good: var(--good);
   --color-warn: var(--warn);
   --color-bad: var(--bad);
-}
 
-html,
-body,
-#root {
-  min-height: 100%;
-}
+  --color-bg: var(--bg);
+  --color-bg2: var(--bg-2);
+  --color-surface: var(--surface);
+  --color-surface2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-ink2: var(--ink-2);
+  --color-ink3: var(--ink-3);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
 
-body {
-  margin: 0;
-  background: var(--paper);
-  color: var(--ink);
-  font-family: var(--font-sans);
-  font-size: 16px;
-  text-rendering: optimizeLegibility;
-  -webkit-tap-highlight-color: transparent;
+  --color-biz: var(--biz); --color-biz-ink: var(--biz-ink); --color-biz-tint: var(--biz-tint);
+  --color-fin: var(--fin); --color-fin-ink: var(--fin-ink); --color-fin-tint: var(--fin-tint);
+  --color-hlt: var(--hlt); --color-hlt-ink: var(--hlt-ink); --color-hlt-tint: var(--hlt-tint);
+  --color-fam: var(--fam); --color-fam-ink: var(--fam-ink); --color-fam-tint: var(--fam-tint);
+  --color-grw: var(--grw); --color-grw-ink: var(--grw-ink); --color-grw-tint: var(--grw-tint);
+  --color-spi: var(--spi); --color-spi-ink: var(--spi-ink); --color-spi-tint: var(--spi-tint);
+  /* «текущая сфера» из data-sphere */
+  --color-s: var(--s); --color-s-ink: var(--s-ink); --color-s-tint: var(--s-tint);
+
+  --radius-card: 28px;   /* rounded-card */
+  --radius-inner: 20px;  /* rounded-inner */
+  --radius-chip: 14px;   /* rounded-chip */
+
+  --shadow-card: var(--sh-card);
+  --shadow-glass: var(--sh-glass);
+
+  --ease-out-expo: cubic-bezier(.22, 1, .36, 1);
+  --ease-ios: cubic-bezier(.32, .72, 0, 1);
+  --ease-pop: cubic-bezier(.34, 1.56, .64, 1);
 }
 
 @layer base {
-  button,
-  input,
-  select,
-  textarea {
-    font: inherit;
-    color: inherit;
-  }
+  html { -webkit-text-size-adjust: 100%; font-family: var(--font-sans); background: var(--bg); color: var(--ink);
+         -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+  body { font-size: 16px; line-height: 24px; font-weight: 500; }
+  .num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; }
 }
 
-input,
-select,
-textarea {
-  font-size: 16px;
+@layer components {
+  .card { @apply bg-surface rounded-card shadow-card p-5; }
+  .glass { background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--sh-glass);
+           -webkit-backdrop-filter: blur(24px) saturate(1.8); backdrop-filter: blur(24px) saturate(1.8); }
+  .t-eyebrow { font-size: 13px; line-height: 16px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .t-title   { font-size: 36px; line-height: 40px; font-weight: 800; letter-spacing: -.03em; }
+  .t-h2      { font-size: 20px; line-height: 26px; font-weight: 700; letter-spacing: -.01em; }
+  .t-card    { font-size: 16px; line-height: 22px; font-weight: 600; }
+  .t-body    { font-size: 16px; line-height: 24px; font-weight: 500; }
+  .t-small   { font-size: 14px; line-height: 20px; font-weight: 500; }
+  .t-cap     { font-size: 12px; line-height: 16px; font-weight: 600; }
+  .t-num-xl  { font-size: 28px; line-height: 32px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .t-num     { font-size: 13px; line-height: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
 }
 
-* {
-  box-sizing: border-box;
+html, body, #root { min-height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); }
+@layer base {
+  button, input, select, textarea { font: inherit; color: inherit; }
 }
+input, select, textarea { font-size: 16px; }
+* { box-sizing: border-box; }
+::selection { background: color-mix(in srgb, var(--accent) 28%, transparent); }
 
-::selection {
-  background: color-mix(in srgb, var(--accent) 28%, transparent);
-}
+.field { width: 100%; border-radius: 16px; border: 1px solid var(--line); background: var(--surface-2);
+         padding: 0.75rem 0.9rem; outline: none; }
+.field:focus { border-color: var(--accent); }
+input[type='range'] { accent-color: var(--accent); width: 100%; }
 
-.field {
-  width: 100%;
-  border-radius: 1rem;
-  border: 1px solid var(--line);
-  background: var(--paper);
-  padding: 0.75rem 0.9rem;
-  outline: none;
-}
+.battery-fill { background-image: linear-gradient(180deg, rgba(255,255,255,.28), rgba(255,255,255,0) 60%); }
 
-.field:focus {
-  border-color: var(--accent);
-}
+@keyframes check-pop  { 0% { transform: scale(.8) } 55% { transform: scale(1.18) } 100% { transform: scale(1) } }
+@keyframes check-draw { to { stroke-dashoffset: 0 } }
+@keyframes flame-hop  { 0%,100% { transform: translateY(0) } 40% { transform: translateY(-3px) scale(1.12) } }
+@keyframes shake      { 0%,100% { transform: translateX(0) } 20%,60% { transform: translateX(-8px) } 40%,80% { transform: translateX(8px) } }
+@keyframes rise       { from { opacity: 0; transform: translateY(12px) } to { opacity: 1; transform: none } }
+@keyframes sheet-up   { from { transform: translateY(100%) } to { transform: none } }
+@keyframes fade-in    { from { opacity: 0 } to { opacity: 1 } }
+@keyframes screen-in  { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+@keyframes ring-pulse { 0%,100% { transform: scale(1) } 50% { transform: scale(1.12) } }
 
-input[type='range'] {
-  accent-color: var(--accent);
-  width: 100%;
-}
+.shake { animation: shake 360ms ease; }
+.sheet-up { animation: sheet-up 380ms var(--ease-ios) both; }
+.fade-in { animation: fade-in 260ms ease-out both; }
+.screen-in { animation: screen-in 220ms ease-out backwards; }
+.pulse { animation: ring-pulse 500ms var(--ease-pop); }
+.hop { animation: flame-hop 400ms var(--ease-pop); }
 
-@keyframes shake {
-  0%,
-  100% { transform: translateX(0); }
-  25% { transform: translateX(-6px); }
-  75% { transform: translateX(6px); }
+.task-check path { stroke-dasharray: 26; stroke-dashoffset: 26; }
+.task[data-done="true"] .task-check-bg { animation: check-pop 320ms var(--ease-pop) both; }
+.task[data-done="true"] .task-check path { animation: check-draw 240ms 90ms var(--ease-out-expo) forwards; }
+.task-title {
+  background: linear-gradient(currentColor, currentColor) 0 58% / 0% 1.5px no-repeat;
+  transition: background-size 280ms ease-out, color 280ms ease-out;
 }
+.task[data-done="true"] .task-title { background-size: 100% 1.5px; color: var(--ink-3); }
+.task { transition: opacity 280ms ease-out; }
+.task[data-done="true"] { opacity: .6; }
+.rise { animation: rise 400ms var(--ease-out-expo) backwards; animation-delay: calc(var(--i, 0) * 40ms); }
 
-.shake {
-  animation: shake 0.28s ease;
-}
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation: none !important;
-    transition: none !important;
-  }
+  *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important;
+                           transition-duration: 1ms !important; transition-delay: 0ms !important; scroll-behavior: auto !important; }
 }
+
+.cb .cb-mark path { stroke-dasharray: 26; stroke-dashoffset: 26; }
+.cb[data-done="true"] .cb-bg { animation: check-pop 320ms var(--ease-pop) both; }
+.cb[data-done="true"] .cb-mark path { animation: check-draw 240ms 90ms var(--ease-out-expo) forwards; }

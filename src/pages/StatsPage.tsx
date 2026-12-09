@@ -1,7 +1,7 @@
-import { Link } from 'react-router-dom'
 import { formatShort } from '../lib/format.ts'
 import { countOnDay, dayStreak, heatmap, sphereCompletion, weekDoneSeries, weekPace } from '../lib/stats.ts'
 import { workoutStreak } from '../lib/workouts.ts'
+import { GrowthTabs } from '../components/GrowthTabs.tsx'
 import { useApp } from '../store.tsx'
 import { TaskWeekChart } from '../components/Charts.tsx'
 
@@ -9,6 +9,7 @@ export function StatsPage() {
   const { state, today } = useApp()
   const streak = dayStreak(state, today)
   const sport = workoutStreak(state.plans, state.sessions, today)
+  const showSport = state.settings.showSport
   const pace = weekPace(state, today)
   const weeks = weekDoneSeries(state, today)
   const days = heatmap(today)
@@ -16,21 +17,23 @@ export function StatsPage() {
 
   return (
     <div data-screen="stats">
-      <Link to="/more" className="text-sm text-muted">← Ещё</Link>
-      <h1 className="mt-2 font-display text-2xl">Прогресс</h1>
+      <h1 className="t-title mb-4">Прогресс</h1>
+      <GrowthTabs />
       <div className="mt-4 grid grid-cols-2 gap-3">
-        <article className="rounded-3xl border border-line bg-paper2 p-4">
+        <article className="rounded-card bg-surface shadow-card p-4">
           <div className="text-xs text-muted">Серия дней</div>
-          <div className="mt-1 font-display text-3xl">{streak}</div>
-          <p className="mt-1 text-xs text-muted">Хотя бы одна задача или тренировка. Сегодняшний пропуск не обнуляет серию до полуночи.</p>
+          <div className="mt-1 font-extrabold tracking-tight text-3xl">{streak}</div>
+          <p className="mt-1 text-xs text-muted">Хотя бы одна задача. Сегодняшний пропуск не обнуляет серию до полуночи.</p>
         </article>
-        <article className="rounded-3xl border border-line bg-paper2 p-4">
+        {showSport ? (
+        <article className="rounded-card bg-surface shadow-card p-4">
           <div className="text-xs text-muted">Тренировки подряд</div>
-          <div className="mt-1 font-display text-3xl">{sport}</div>
+          <div className="mt-1 font-extrabold tracking-tight text-3xl">{sport}</div>
           <p className="mt-1 text-xs text-muted">По плановым дням: пн, ср, пт. Пропущенный плановый день обрывает серию.</p>
         </article>
+        ) : null}
       </div>
-      <article className="mt-3 rounded-3xl border border-line bg-paper2 p-4">
+      <article className="mt-3 rounded-card bg-surface shadow-card p-4">
         <div className="text-sm font-semibold">На этой неделе</div>
         <p className="mt-1 text-sm text-muted">
           Закрыто {pace.done} из {pace.total} с понедельника по сегодня.
@@ -46,7 +49,7 @@ export function StatsPage() {
       </section>
 
       <section className="mt-6">
-        <h2 className="font-semibold">Сферы за 30 дней</h2>
+        <h2 className="t-h2">Сферы за 30 дней</h2>
         <ul className="mt-3 space-y-3">
           {state.spheres.map((sphere) => {
             const progress = sphereCompletion(state, sphere, today)
@@ -66,7 +69,7 @@ export function StatsPage() {
       </section>
 
       <section className="mt-6">
-        <h2 className="font-semibold">Последние 16 недель</h2>
+        <h2 className="t-h2">Последние 16 недель</h2>
         <div className="mt-3 overflow-x-auto">
           <div className="grid w-max grid-flow-col grid-rows-7 gap-[3px]">
             {levels.map((item) => (

@@ -21,7 +21,7 @@ function useChartInk() {
 }
 
 const tipStyle = {
-  background: 'var(--paper-2)',
+  background: 'var(--surface)',
   border: '1px solid var(--line)',
   borderRadius: 12,
   color: 'var(--ink)',
@@ -101,7 +101,7 @@ export function WeightChart({ data, start }: { data: { date: string; kg: number 
           <XAxis dataKey="label" tick={{ fill: tick, fontSize: 11 }} axisLine={false} tickLine={false} />
           <YAxis domain={['dataMin - 1', 'dataMax + 1']} width={36} tick={{ fill: tick, fontSize: 11 }} axisLine={false} tickLine={false} />
           <Tooltip contentStyle={tipStyle} formatter={(value) => [formatKg(Number(value ?? 0)), 'Вес']} />
-          <ReferenceLine y={start} stroke="var(--muted)" strokeDasharray="4 4" />
+          <ReferenceLine y={start} stroke="var(--ink-2)" strokeDasharray="4 4" />
           <Line type="linear" dataKey="kg" name="Вес" stroke="#1d7a4a" strokeWidth={2.4} dot={{ r: 3 }} connectNulls isAnimationActive={false} />
         </LineChart>
       </ResponsiveContainer>

@@ -1,8 +1,9 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import { averageRating, clampRating } from '../lib/tasks.ts'
 import { sphereCompletion } from '../lib/stats.ts'
+import { GrowthTabs } from '../components/GrowthTabs.tsx'
 import { useApp } from '../store.tsx'
 import type { Sphere } from '../types.ts'
 import { SPHERE_COLORS } from '../types.ts'
@@ -10,7 +11,12 @@ import { Button, Field, Sheet } from '../components/ui.tsx'
 
 export function WheelPage() {
   const { state, today, setRating, saveSphere, deleteSphere, reorderSphere } = useApp()
-  const [active, setActive] = useState(state.spheres[0]?.id ?? '')
+  const [params] = useSearchParams()
+  const fromUrl = params.get('sphere')
+  const [active, setActive] = useState(state.spheres.some((sphere) => sphere.id === fromUrl) ? (fromUrl as string) : (state.spheres[0]?.id ?? ''))
+  useEffect(() => {
+    if (fromUrl) document.getElementById(`sphere-${fromUrl}`)?.scrollIntoView({ block: 'center' })
+  }, [fromUrl])
   const [editing, setEditing] = useState(false)
   const [creating, setCreating] = useState(false)
   const average = averageRating(state.spheres.map((sphere) => sphere.rating))
@@ -20,8 +26,8 @@ export function WheelPage() {
 
   return (
     <div data-screen="wheel">
-      <Link to="/more" className="text-sm text-muted">← Ещё</Link>
-      <h1 className="mt-2 font-display text-2xl">Колесо жизни</h1>
+      <h1 className="t-title mb-4">Колесо жизни</h1>
+      <GrowthTabs />
       <p className="mt-1 text-sm text-muted">Радиус сектора — ваша оценка от 1 до 10. Процент ниже — закрытые задачи этой сферы за 30 дней.</p>
       <Wheel spheres={state.spheres} active={active} onPick={setActive} average={average} />
       {best && low && best.id !== low.id ? (
@@ -41,7 +47,7 @@ export function WheelPage() {
         {state.spheres.map((sphere) => {
           const progress = sphereCompletion(state, sphere, today)
           return (
-            <li key={sphere.id} id={`sphere-${sphere.id}`} className={`rounded-3xl border bg-paper2 p-4 ${active === sphere.id ? 'border-ink' : 'border-line'}`}>
+            <li key={sphere.id} id={`sphere-${sphere.id}`} className={`rounded-card border bg-surface p-4 ${active === sphere.id ? 'border-ink' : 'border-line'}`}>
               <div className="flex items-start justify-between gap-3">
                 <button type="button" className="text-left" onClick={() => setActive(sphere.id)}>
                   <div className="font-semibold">
@@ -126,11 +132,11 @@ function Wheel({
           </g>
         )
       })}
-      <circle cx={cx} cy={cy} r={inner - 10} fill="var(--paper)" />
-      <text x={cx} y={cy - 4} textAnchor="middle" fill="var(--ink)" fontSize="28" fontFamily="Unbounded, Manrope, sans-serif">
+      <circle cx={cx} cy={cy} r={inner - 10} fill="var(--bg)" />
+      <text x={cx} y={cy - 4} textAnchor="middle" fill="var(--ink)" fontSize="28" fontFamily="Manrope Variable, Manrope, sans-serif" fontWeight="800">
         {average.toLocaleString('ru-RU', { maximumFractionDigits: 1 })}
       </text>
-      <text x={cx} y={cy + 18} textAnchor="middle" fill="var(--muted)" fontSize="11">
+      <text x={cx} y={cy + 18} textAnchor="middle" fill="var(--ink-2)" fontSize="11">
         средняя
       </text>
     </svg>
