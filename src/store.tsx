@@ -1,12 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
+import { stampSnapshot } from './lib/capital.ts'
 import { loadState, normalize, saveState } from './db.ts'
 import { applyTheme } from './lib/theme.ts'
 import { hashPin, isPinShape, randomSalt } from './lib/pin.ts'
 import { moscowHour, todayIso, weekdayMon1 } from './lib/dates.ts'
 import { applyToggle, clampRating, moveTask } from './lib/tasks.ts'
+import { mergeHealthDays, mergeHealthWorkouts, syncHealthWeights } from './lib/health/merge.ts'
 import { hasSeedData, stripSeed } from './seed.ts'
-import type { AppState, Column, Fund, MoneyTx, Sphere, Task, ThemeChoice, WeightEntry, WorkoutPlan, WorkoutSession } from './types.ts'
+import type { AppState, CapitalItem, Column, Fund, HealthDay, HealthWorkout, MoneyTx, Sphere, Task, ThemeChoice, WeightEntry, WorkoutPlan, WorkoutSession } from './types.ts'
 
 type StoreValue = {
   ready: boolean
@@ -44,6 +46,9 @@ type StoreValue = {
   saveTx: (tx: MoneyTx) => void
   deleteTx: (id: string) => void
   setSplit: (split: AppState['split']) => void
+  saveCapital: (item: CapitalItem) => void
+  deleteCapital: (id: string) => void
+  importHealth: (days: HealthDay[], workouts: HealthWorkout[]) => void
   removeExamples: () => void
   replaceState: (state: AppState) => void
 }
@@ -98,7 +103,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [state])
 
   const update = useCallback((recipe: (current: AppState) => AppState) => {
-    setState((current) => (current ? patch(current, recipe) : current))
+    setState((current) => (current ? stampSnapshot(patch(current, recipe), todayIso()) : current))
   }, [])
 
   const value = useMemo<StoreValue | null>(() => {
@@ -244,7 +249,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       addWeight: (entry) =>
         update((current) => {
           const weights = current.weights.filter((item) => item.date !== entry.date && item.id !== entry.id)
-          return { ...current, weights: [...weights, { ...entry, seed: undefined }] }
+          return { ...current, weights: [...weights, { ...entry, source: entry.source ?? 'manual', seed: undefined }] }
         }),
       deleteWeight: (id) => update((current) => ({ ...current, weights: current.weights.filter((item) => item.id !== id) })),
       saveFund: (fund) =>
@@ -266,6 +271,27 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }),
       deleteTx: (id) => update((current) => ({ ...current, txs: current.txs.filter((tx) => tx.id !== id) })),
       setSplit: (split) => update((current) => ({ ...current, split })),
+      saveCapital: (item) =>
+        update((current) => {
+          const next = { ...item, seed: undefined }
+          const exists = current.capital.some((entry) => entry.id === item.id)
+          return {
+            ...current,
+            capital: exists ? current.capital.map((entry) => (entry.id === item.id ? next : entry)) : [...current.capital, next],
+          }
+        }),
+      deleteCapital: (id) => update((current) => ({ ...current, capital: current.capital.filter((item) => item.id !== id) })),
+      importHealth: (days, workouts) =>
+        update((current) => {
+          const healthDays = mergeHealthDays(current.healthDays, days)
+          const healthWorkouts = mergeHealthWorkouts(current.healthWorkouts, workouts)
+          return {
+            ...current,
+            healthDays,
+            healthWorkouts,
+            weights: syncHealthWeights(current.weights, healthDays),
+          }
+        }),
       removeExamples: () => update((current) => stripSeed(current)),
       replaceState: (next) => {
         const normalized = normalize(next)

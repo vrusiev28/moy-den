@@ -178,6 +178,30 @@ export function WorkoutsPage() {
       </section>
 
       <section className="mt-6">
+        <h2 className="mb-2 font-semibold">С Apple Watch</h2>
+        {state.healthWorkouts.length === 0 ? (
+          <p className="text-sm text-muted">Появятся после импорта в разделе «Здоровье».</p>
+        ) : (
+          <div className="space-y-2">
+            {[...state.healthWorkouts]
+              .sort((a, b) => (a.date < b.date ? 1 : -1))
+              .slice(0, 8)
+              .map((workout) => (
+                <div key={workout.id} className="rounded-2xl border border-line px-3 py-2 text-sm">
+                  <div className="font-medium">{workout.type}</div>
+                  <div className="text-xs text-muted">
+                    {formatShort(workout.date)} · {workout.durationMin} мин
+                    {workout.kcal != null ? ` · ${workout.kcal} ккал` : ''}
+                    {workout.avgHr != null ? ` · пульс ${workout.avgHr}` : ''}
+                    {workout.seed ? ' · пример' : ''}
+                  </div>
+                </div>
+              ))}
+          </div>
+        )}
+      </section>
+
+      <section className="mt-6">
         <h2 className="mb-2 font-semibold">Журнал</h2>
         <div className="space-y-2">
           {[...state.sessions]

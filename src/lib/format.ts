@@ -77,6 +77,16 @@ export function formatMoney(value: number, hidden = false): string {
   }).format(k / 100)
 }
 
+export function formatHours(hours?: number): string {
+  if (hours == null || !Number.isFinite(hours)) return '—'
+  const total = Math.max(0, Math.round(hours * 60))
+  const whole = Math.floor(total / 60)
+  const minutes = total % 60
+  if (whole === 0) return `${minutes} мин`
+  if (minutes === 0) return `${whole} ч`
+  return `${whole} ч ${minutes} мин`
+}
+
 export function formatKg(value: number): string {
   return `${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 }).format(value)} кг`
 }

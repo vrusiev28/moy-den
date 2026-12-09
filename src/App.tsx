@@ -3,6 +3,7 @@ import { Shell } from './components/Shell.tsx'
 import { BoardPage } from './pages/BoardPage.tsx'
 import { CalendarPage } from './pages/CalendarPage.tsx'
 import { FinancePage } from './pages/FinancePage.tsx'
+import { HealthPage } from './pages/HealthPage.tsx'
 import { MorePage } from './pages/MorePage.tsx'
 import { SettingsPage } from './pages/SettingsPage.tsx'
 import { StatsPage } from './pages/StatsPage.tsx'
@@ -26,6 +27,7 @@ export default function App() {
             <Route path="/stats" element={<StatsPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/finance" element={<FinancePage />} />
+            <Route path="/health" element={<HealthPage />} />
           </Route>
         </Routes>
       </BrowserRouter>

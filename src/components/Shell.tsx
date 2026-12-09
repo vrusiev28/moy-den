@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { CalendarDays, Columns3, Dumbbell, Ellipsis, Moon, Sun } from 'lucide-react'
+import { CalendarDays, Columns3, Dumbbell, Ellipsis, Moon, Sun, Wallet } from 'lucide-react'
 import { cx } from '../lib/format.ts'
 import { darkActive } from '../lib/theme.ts'
 import { useApp } from '../store.tsx'
@@ -18,7 +18,7 @@ export function Shell() {
   const location = useLocation()
   const { setTheme } = useApp()
   const timer = useRef<number | null>(null)
-  const moreActive = ['/more', '/wheel', '/stats', '/settings'].includes(location.pathname)
+  const moreActive = ['/more', '/wheel', '/stats', '/settings', '/health', '/finance'].includes(location.pathname)
 
   const openFinance = () => navigate('/finance')
 
@@ -46,6 +46,15 @@ export function Shell() {
             <div className="font-display text-lg leading-none">Мой день</div>
             <div className="mt-1 text-[11px] text-muted">личный планер</div>
           </button>
+          <div className="flex items-center gap-2">
+          <button
+            type="button"
+            aria-label="Финансы"
+            className="grid size-10 place-items-center rounded-full border border-line bg-paper2"
+            onClick={openFinance}
+          >
+            <Wallet size={18} />
+          </button>
           <button
             type="button"
             aria-label="Переключить тему"
@@ -54,6 +63,7 @@ export function Shell() {
           >
             {darkActive() ? <Sun size={18} /> : <Moon size={18} />}
           </button>
+          </div>
         </div>
       </header>
       <main className="mx-auto w-full max-w-3xl px-4 pt-4 pb-[calc(5.4rem+env(safe-area-inset-bottom))]">

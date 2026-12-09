@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { greeting, weekdayMon1 } from '../lib/dates.ts'
-import { capFirst, formatLong, plural } from '../lib/format.ts'
+import { capFirst, formatHours, formatLong, plural } from '../lib/format.ts'
+import { healthLine } from '../lib/health/merge.ts'
 import { dayStreak } from '../lib/stats.ts'
 import { isDoneOn, overdueTasks, tasksInColumn, todayPlan } from '../lib/tasks.ts'
 import { plansOnWeekday, tonnage } from '../lib/workouts.ts'
@@ -73,6 +74,8 @@ export function TodayPage() {
           ) : null}
         </div>
       </section>
+
+      <HealthLine />
 
       <section className="mt-4">
         <div className="mb-2 text-sm font-semibold">Заметка дня</div>
@@ -147,7 +150,7 @@ export function TodayPage() {
       </Sheet>
       <Sheet open={askWipe} title="Убрать примеры?" onClose={() => setAskWipe(false)}>
         <p className="mb-4 text-sm text-muted">
-          Удалятся примерные задачи, тренировки в журнале, вес, заметки и денежные операции. Расписание зала, фонды и сферы останутся.
+          Удалятся примерные задачи, тренировки, вес, здоровье, заметки, имущество и денежные операции. Расписание зала, фонды и сферы останутся.
         </p>
         <button
           type="button"
@@ -161,6 +164,25 @@ export function TodayPage() {
         </button>
       </Sheet>
     </div>
+  )
+}
+
+function HealthLine() {
+  const { state, today } = useApp()
+  const line = healthLine(state.healthDays, today)
+  if (!line) return null
+  const when = line.date === today ? 'сегодня' : 'вчера'
+  return (
+    <Link to="/health" data-block="health-line" className="mt-4 block rounded-3xl border border-line bg-paper2 px-4 py-3 text-sm">
+      <span className="text-muted">Здоровье · {when}</span>
+      <span className="mt-1 block font-medium">
+        {line.sleep != null ? `сон ${formatHours(line.sleep)}` : 'сон —'}
+        {' · '}
+        {line.hr != null ? `покой ${line.hr}` : 'покой —'}
+        {' · '}
+        {line.steps != null ? `${line.steps.toLocaleString('ru-RU')} шагов` : 'шаги —'}
+      </span>
+    </Link>
   )
 }
 

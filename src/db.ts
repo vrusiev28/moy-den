@@ -10,13 +10,15 @@ const THEME_KEY = 'moy-den-theme'
 
 export function normalize(raw: unknown): AppState | null {
   if (!raw || typeof raw !== 'object') return null
+  const record = raw as Record<string, unknown>
+  if (record.version !== 1 && record.version !== 2) return null
   const value = raw as Partial<AppState>
-  if (value.version !== 1 || !Array.isArray(value.spheres) || value.spheres.length === 0 || !Array.isArray(value.tasks)) {
+  if (!Array.isArray(value.spheres) || value.spheres.length === 0 || !Array.isArray(value.tasks)) {
     return null
   }
   const theme: ThemeChoice = value.theme === 'light' || value.theme === 'dark' || value.theme === 'system' ? value.theme : 'system'
   return {
-    version: 1,
+    version: 2,
     profile: {
       name: value.profile?.name?.trim() || 'Вадим',
       startWeight: typeof value.profile?.startWeight === 'number' ? value.profile.startWeight : 85,
@@ -31,6 +33,10 @@ export function normalize(raw: unknown): AppState | null {
     funds: value.funds ?? [],
     txs: value.txs ?? [],
     split: value.split ?? [],
+    capital: value.capital ?? [],
+    capitalSnapshots: value.capitalSnapshots ?? [],
+    healthDays: value.healthDays ?? [],
+    healthWorkouts: value.healthWorkouts ?? [],
     pin: value.pin?.hash && value.pin.salt ? value.pin : null,
     theme,
   }

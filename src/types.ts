@@ -86,6 +86,81 @@ export type WeightEntry = {
   id: string
   date: string
   kg: number
+  source?: 'manual' | 'health'
+  seed?: boolean
+}
+
+export type CapitalSide = 'asset' | 'liability'
+
+export type CapitalCategory =
+  | 'property'
+  | 'car'
+  | 'business'
+  | 'receivable'
+  | 'deposit'
+  | 'brokerage'
+  | 'other'
+  | 'mortgage'
+  | 'loan'
+  | 'debt'
+
+export type CapitalItem = {
+  id: string
+  side: CapitalSide
+  category: CapitalCategory
+  name: string
+  amount: number
+  note: string
+  seed?: boolean
+}
+
+export type CapitalSnapshot = {
+  date: string
+  funds: number
+  otherAssets: number
+  liabilities: number
+  seed?: boolean
+}
+
+export type HealthDay = {
+  date: string
+  sleepHours?: number
+  inBedHours?: number
+  deepHours?: number
+  remHours?: number
+  coreHours?: number
+  awakeHours?: number
+  bedTime?: string
+  wakeTime?: string
+  restingHr?: number
+  hrAvg?: number
+  hrMin?: number
+  hrMax?: number
+  hrv?: number
+  steps?: number
+  distanceKm?: number
+  activeKcal?: number
+  basalKcal?: number
+  exerciseMin?: number
+  standHours?: number
+  flights?: number
+  weightKg?: number
+  bodyFatPct?: number
+  bmi?: number
+  vo2?: number
+  respiratory?: number
+  spo2?: number
+  seed?: boolean
+}
+
+export type HealthWorkout = {
+  id: string
+  date: string
+  start: string
+  type: string
+  durationMin: number
+  kcal?: number
+  avgHr?: number
   seed?: boolean
 }
 
@@ -128,7 +203,7 @@ export type PinRecord = {
 export type ThemeChoice = 'light' | 'dark' | 'system'
 
 export type AppState = {
-  version: 1
+  version: 2
   profile: { name: string; startWeight: number }
   spheres: Sphere[]
   tasks: Task[]
@@ -140,8 +215,25 @@ export type AppState = {
   funds: Fund[]
   txs: MoneyTx[]
   split: SplitPart[]
+  capital: CapitalItem[]
+  capitalSnapshots: CapitalSnapshot[]
+  healthDays: HealthDay[]
+  healthWorkouts: HealthWorkout[]
   pin: PinRecord | null
   theme: ThemeChoice
+}
+
+export const CAPITAL_LABELS: Record<CapitalCategory, string> = {
+  property: 'Недвижимость',
+  car: 'Авто',
+  business: 'Доля в бизнесе',
+  receivable: 'Должны мне',
+  deposit: 'Вклад',
+  brokerage: 'Инвестиции вне фондов',
+  other: 'Другое имущество',
+  mortgage: 'Ипотека',
+  loan: 'Кредит',
+  debt: 'Долги',
 }
 
 export const COLUMNS: { id: Column; title: string }[] = [

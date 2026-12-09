@@ -1,5 +1,6 @@
 import { addDays, dateOnWeekday, weekdayMon1 } from './lib/dates.ts'
 import { splitByPercent } from './lib/money.ts'
+import { buildCapitalSeed, buildHealthSeed } from './seedHealth.ts'
 import type {
   AppState,
   Completion,
@@ -9,7 +10,6 @@ import type {
   PlannedExercise,
   SplitPart,
   Task,
-  WeightEntry,
   WorkoutPlan,
   WorkoutSession,
 } from './types.ts'
@@ -121,16 +121,6 @@ function sessions(today: string, planList: WorkoutPlan[]): WorkoutSession[] {
     }
   }
   return list
-}
-
-function weights(today: string): WeightEntry[] {
-  const values = [85, 84.6, 84.4, 84.1, 83.9, 84.2, 83.8, 83.6]
-  return values.map((kg, index) => ({
-    id: `seed-weight-${index}`,
-    date: addDays(today, -50 + index * 6),
-    kg,
-    seed: true,
-  }))
 }
 
 function task(partial: Omit<Task, 'notes' | 'createdAt' | 'family' | 'priority' | 'done'> & Partial<Task>): Task {
@@ -447,8 +437,12 @@ function money(today: string): MoneyTx[] {
 export function buildSeed(today: string): AppState {
   const planList = plans()
   const diary = tasksAndNotes(today)
+  const fundList = FUNDS.map((fund) => ({ ...fund }))
+  const txs = money(today)
+  const health = buildHealthSeed(today)
+  const capital = buildCapitalSeed(today, txs, fundList)
   return {
-    version: 1,
+    version: 2,
     profile: { name: 'Вадим', startWeight: 85 },
     spheres: DEFAULT_SPHERES.map((sphere) => ({ ...sphere })),
     tasks: diary.tasks,
@@ -456,10 +450,14 @@ export function buildSeed(today: string): AppState {
     notes: diary.notes,
     plans: planList,
     sessions: sessions(today, planList),
-    weights: weights(today),
-    funds: FUNDS.map((fund) => ({ ...fund })),
-    txs: money(today),
+    weights: health.weights,
+    funds: fundList,
+    txs,
     split: SPLIT.map((part) => ({ ...part })),
+    capital: capital.items,
+    capitalSnapshots: capital.snapshots,
+    healthDays: health.days,
+    healthWorkouts: health.workouts,
     pin: null,
     theme: 'system',
   }
@@ -471,7 +469,10 @@ export function hasSeedData(state: AppState): boolean {
     state.sessions.some((session) => session.seed) ||
     state.weights.some((entry) => entry.seed) ||
     state.txs.some((tx) => tx.seed) ||
-    state.notes.some((note) => note.seed)
+    state.notes.some((note) => note.seed) ||
+    state.capital.some((item) => item.seed) ||
+    state.healthDays.some((day) => day.seed) ||
+    state.healthWorkouts.some((item) => item.seed)
   )
 }
 
@@ -485,5 +486,9 @@ export function stripSeed(state: AppState): AppState {
     sessions: state.sessions.filter((session) => !session.seed),
     weights: state.weights.filter((entry) => !entry.seed),
     txs: state.txs.filter((tx) => !tx.seed),
+    capital: state.capital.filter((item) => !item.seed),
+    capitalSnapshots: state.capitalSnapshots.filter((item) => !item.seed),
+    healthDays: state.healthDays.filter((day) => !day.seed),
+    healthWorkouts: state.healthWorkouts.filter((item) => !item.seed),
   }
 }

@@ -2,13 +2,15 @@ import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Delete, Eye, EyeOff, Lock } from 'lucide-react'
+import { worth } from '../lib/capital.ts'
 import { allocationsMatch, capitalSeries, fundBalance, fundIsUsed, monthBars, monthSummary, splitByPercent, totalCapital } from '../lib/money.ts'
 import { formatMoney, formatShort, parseNum } from '../lib/format.ts'
 import { useApp } from '../store.tsx'
 import type { Fund, MoneyTx } from '../types.ts'
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, SPHERE_COLORS } from '../types.ts'
+import { CapitalPanel } from '../components/CapitalPanel.tsx'
 import { CapitalChart, MonthMoneyChart } from '../components/Charts.tsx'
-import { Button, Field, Segmented, Sheet } from '../components/ui.tsx'
+import { Button, Fab, Field, Segmented, Sheet } from '../components/ui.tsx'
 
 export function FinancePage() {
   const app = useApp()
@@ -165,6 +167,7 @@ function Dashboard({ onChangePin }: { onChangePin: () => void }) {
   const total = totalCapital(state.txs, state.funds)
   const summary = monthSummary(state.txs, today)
   const [sheet, setSheet] = useState<'income' | 'expense' | 'transfer' | 'fund' | null>(null)
+  const [menu, setMenu] = useState(false)
   const [fundEdit, setFundEdit] = useState<Fund | null>(null)
   const [showAll, setShowAll] = useState(false)
   const txs = [...state.txs].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.id < b.id ? 1 : -1))
@@ -174,7 +177,7 @@ function Dashboard({ onChangePin }: { onChangePin: () => void }) {
     <div data-screen="finance">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <Link to="/settings" className="text-sm text-muted">← Настройки</Link>
+          <Link to="/more" className="text-sm text-muted">← Ещё</Link>
           <h1 className="mt-2 font-display text-2xl">Финансы</h1>
         </div>
         <div className="flex gap-2">
@@ -188,9 +191,14 @@ function Dashboard({ onChangePin }: { onChangePin: () => void }) {
       </div>
       <p className="mt-1 text-sm text-muted">{hidden ? 'Суммы скрыты. Нажмите глаз, чтобы показать.' : 'Суммы видны только вам, пока раздел открыт.'}</p>
 
-      <section className="mt-4 rounded-3xl border border-line bg-paper2 p-4">
-        <div className="text-sm text-muted">Всего средств</div>
-        <div className="mt-1 font-display text-3xl">{formatMoney(total, hidden)}</div>
+      <section className="mt-4 rounded-3xl border border-line bg-paper2 p-4" data-block="net-worth">
+        <div className="text-sm text-muted">Общий капитал</div>
+        <div className="mt-1 font-display text-3xl">{formatMoney(worth(total, state.capital).net, hidden)}</div>
+        <div className="mt-3 grid grid-cols-3 gap-2 text-sm">
+          <Stat label="В фондах" value={formatMoney(total, hidden)} />
+          <Stat label="Имущество" value={formatMoney(worth(total, state.capital).otherAssets, hidden)} />
+          <Stat label="Долги" value={formatMoney(worth(total, state.capital).liabilities, hidden)} />
+        </div>
         <div className="mt-4 grid grid-cols-3 gap-2 text-sm">
           <Stat label="Доходы" value={formatMoney(summary.income, hidden)} />
           <Stat label="Расходы" value={formatMoney(summary.expense, hidden)} />
@@ -241,7 +249,7 @@ function Dashboard({ onChangePin }: { onChangePin: () => void }) {
       {!hidden && state.txs.length > 0 ? (
         <>
           <section className="mt-6">
-            <h2 className="mb-2 font-semibold">Капитал</h2>
+            <h2 className="mb-2 font-semibold">Деньги в фондах</h2>
             <CapitalChart data={capitalSeries(state.txs, state.funds, today)} />
             <p className="text-xs text-muted">Переводы между фондами не меняют общую сумму.</p>
           </section>
@@ -267,9 +275,21 @@ function Dashboard({ onChangePin }: { onChangePin: () => void }) {
         ) : null}
       </section>
 
+      <CapitalPanel hidden={hidden} />
+
       <button type="button" className="mt-6 text-sm text-muted" onClick={onChangePin}>
         Сменить PIN
       </button>
+
+      <Fab label="Добавить операцию" onClick={() => setMenu(true)} />
+      <Sheet open={menu} title="Что добавить" onClose={() => setMenu(false)}>
+        <div className="grid gap-2">
+          <Button onClick={() => { setMenu(false); setSheet('income') }}>Доход</Button>
+          <Button tone="ghost" onClick={() => { setMenu(false); setSheet('expense') }}>Расход</Button>
+          <Button tone="ghost" onClick={() => { setMenu(false); setSheet('transfer') }}>Перевод между фондами</Button>
+          <Button tone="ghost" onClick={() => { setMenu(false); document.getElementById('capital-add')?.click() }}>Имущество или долг</Button>
+        </div>
+      </Sheet>
 
       <MoneySheet open={sheet === 'income'} title="Доход" onClose={() => setSheet(null)}>
         <IncomeForm onClose={() => setSheet(null)} />
