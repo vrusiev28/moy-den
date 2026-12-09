@@ -1,7 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { stampSnapshot } from './lib/capital.ts'
-import { loadState, normalize, saveState } from './db.ts'
+import { BACKUP_STORAGE_KEY, currentRev, loadState, normalize, noteRev, readStored, requestPersistentStorage, saveState } from './db.ts'
 import { applyTheme } from './lib/theme.ts'
 import { hashPin, isPinShape, randomSalt } from './lib/pin.ts'
 import { moscowHour, todayIso, weekdayMon1 } from './lib/dates.ts'
@@ -18,6 +18,9 @@ type StoreValue = {
   financeUnlocked: boolean
   amountsVisible: boolean
   hasSeed: boolean
+  /** Когда данные последний раз успешно записаны на устройство (мс), null — ещё не записывались. */
+  savedAt: number | null
+  saveFailed: boolean
   unlockFinance: (pin: string) => Promise<boolean>
   setupPin: (pin: string) => Promise<void>
   lockFinance: () => void
@@ -65,9 +68,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [hour, setHour] = useState(() => moscowHour())
   const [financeUnlocked, setFinanceUnlocked] = useState(false)
   const [amountsVisible, setAmountsVisible] = useState(false)
+  const [savedAt, setSavedAt] = useState<number | null>(null)
+  const [saveFailed, setSaveFailed] = useState(false)
+
 
   useEffect(() => {
     let alive = true
+    requestPersistentStorage()
     void loadState().then((loaded) => {
       if (!alive) return
       setState(loaded)
@@ -78,13 +85,52 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  useEffect(() => {
+  // Запись без задержки: синхронная копия в localStorage делается до первого await внутри saveState.
+  useLayoutEffect(() => {
     if (!state) return
-    const timer = window.setTimeout(() => {
-      void saveState(state)
-    }, 120)
-    return () => window.clearTimeout(timer)
+    void saveState(state).then((result) => {
+      if (result.newer) {
+        // Другая вкладка сохранила более свежие данные — подхватываем их.
+        const incoming = result.newer
+        if (incoming.meta) noteRev(incoming.meta.rev)
+        setState((current) => (current === state ? incoming.state : current))
+        return
+      }
+      if (result.ok) {
+        setSavedAt(Date.now())
+        setSaveFailed(false)
+      } else {
+        setSaveFailed(true)
+      }
+    })
   }, [state])
+
+  // Другая вкладка или окно приложения сохранили данные — обновляем текущее окно.
+  useEffect(() => {
+    const pull = () => {
+      void readStored().then((stored) => {
+        if (!stored?.meta) return
+        if (stored.meta.rev <= currentRev()) return
+        noteRev(stored.meta.rev)
+        setState(stored.state)
+        applyTheme(stored.state.theme)
+      })
+    }
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === BACKUP_STORAGE_KEY) pull()
+    }
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') pull()
+    }
+    window.addEventListener('storage', onStorage)
+    document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('pageshow', pull)
+    return () => {
+      window.removeEventListener('storage', onStorage)
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('pageshow', pull)
+    }
+  }, [])
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -116,6 +162,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       financeUnlocked,
       amountsVisible,
       hasSeed: hasSeedData(state),
+      savedAt,
+      saveFailed,
       unlockFinance: async (pin: string) => {
         if (!state.pin || !isPinShape(pin)) return false
         const hash = await hashPin(pin, state.pin.salt)
@@ -302,7 +350,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setState(normalized)
       },
     }
-  }, [amountsVisible, financeUnlocked, hour, state, today, update])
+  }, [amountsVisible, financeUnlocked, hour, saveFailed, savedAt, state, today, update])
 
   if (!value) {
     return (

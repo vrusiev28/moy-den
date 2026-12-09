@@ -100,6 +100,13 @@ export function SettingsPage() {
           }}
         />
         {app.hasSeed ? <Button tone="ghost" onClick={() => setAskWipe(true)}>Убрать примеры</Button> : null}
+        <p className="text-xs text-muted" data-save-status>
+          {app.saveFailed
+            ? 'Не удалось сохранить данные на устройстве. Сделайте экспорт JSON.'
+            : app.savedAt
+              ? `Сохранено на этом устройстве в ${new Date(app.savedAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}`
+              : 'Данные хранятся на этом устройстве.'}
+        </p>
         {message ? <p className="text-sm text-muted">{message}</p> : null}
       </section>
 

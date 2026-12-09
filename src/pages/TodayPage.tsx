@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { greeting, weekdayMon1 } from '../lib/dates.ts'
 import { capFirst, formatHours, formatLong, plural } from '../lib/format.ts'
@@ -196,11 +196,30 @@ function DayNoteBox({
   onSave: (date: string, text: string) => void
 }) {
   const [draft, setDraft] = useState(initial)
+  const latest = useRef({ draft, initial, date, onSave })
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      if (draft.trim() !== initial.trim()) onSave(date, draft)
-    }, 400)
+    latest.current = { draft, initial, date, onSave }
+  })
+  const flush = () => {
+    const { draft: text, initial: saved, date: day, onSave: save } = latest.current
+    if (text.trim() !== saved.trim()) save(day, text)
+  }
+  useEffect(() => {
+    const timer = window.setTimeout(flush, 400)
     return () => window.clearTimeout(timer)
   }, [date, draft, initial, onSave])
+  // Если страницу закрывают или сворачивают раньше, чем сработает задержка, сохраняем сразу.
+  useEffect(() => {
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') flush()
+    }
+    window.addEventListener('pagehide', flush)
+    document.addEventListener('visibilitychange', onHide)
+    return () => {
+      flush()
+      window.removeEventListener('pagehide', flush)
+      document.removeEventListener('visibilitychange', onHide)
+    }
+  }, [])
   return <textarea className="field min-h-20" placeholder="Как проходит день?" value={draft} onChange={(event) => setDraft(event.target.value)} />
 }
