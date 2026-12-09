@@ -40,6 +40,7 @@ export function HealthPage() {
   const anchor = state.healthDays.some((day) => day.date === today) ? today : addDays(today, -1)
   const chosen = METRICS.find((item) => item.id === metric) ?? METRICS[0]
   const windowDays = state.healthDays.filter((day) => day.date >= rangeStart(today, range) && day.date <= today)
+  const iphone = isIphone()
 
   const runImport = (file: File) => {
     setBusy(true)
@@ -73,11 +74,24 @@ export function HealthPage() {
     <div data-screen="health">
       <Link to="/more" className="text-sm text-muted">← Ещё</Link>
       <h1 className="mt-2 font-display text-2xl">Здоровье</h1>
-      <p className="mt-1 text-sm text-muted">Сон, пульс, шаги и тренировки с часов. Файл читается на этом телефоне и никуда не отправляется.</p>
+      <p className="mt-1 text-sm text-muted">Сон, пульс, шаги и тренировки с часов.</p>
 
-      <section className="mt-4 rounded-3xl border border-line bg-paper2 p-4">
-        <div className="text-sm font-semibold">Импорт</div>
-        <p className="mt-1 text-xs text-muted">export.zip из приложения «Здоровье» или JSON/CSV из Health Auto Export.</p>
+      {iphone ? (
+        <a
+          href="x-apple-health://"
+          className="mt-4 flex items-center justify-center rounded-2xl bg-accent px-4 py-4 text-center text-base font-semibold text-accentink"
+        >
+          Открыть «Здоровье»
+        </a>
+      ) : (
+        <p className="mt-4 rounded-2xl border border-line bg-paper2 px-4 py-3 text-sm text-muted">
+          На iPhone здесь кнопка «Открыть «Здоровье»»: она запускает приложение «Здоровье».
+        </p>
+      )}
+
+      <details className="mt-3 rounded-2xl border border-line bg-paper2 px-4 py-3 text-sm">
+        <summary className="cursor-pointer font-medium">Загрузить файл</summary>
+        <p className="mt-2 text-xs text-muted">export.zip из «Здоровья» или JSON/CSV из Health Auto Export. Файл остаётся на этом устройстве.</p>
         <label className="mt-3 block text-xs text-muted">
           За какой срок забирать
           <select className="field mt-1" value={months} onChange={(event) => setMonths(event.target.value)}>
@@ -87,7 +101,7 @@ export function HealthPage() {
             <option value="all">всё, что есть в файле</option>
           </select>
         </label>
-        <label className="mt-3 flex cursor-pointer items-center justify-center rounded-2xl bg-accent px-4 py-3 text-sm font-semibold text-accentink">
+        <label className="mt-3 flex cursor-pointer items-center justify-center rounded-2xl border border-line px-4 py-2 text-sm font-semibold">
           {busy ? 'Читаю…' : 'Выбрать файл'}
           <input
             type="file"
@@ -101,8 +115,8 @@ export function HealthPage() {
             }}
           />
         </label>
-        {status ? <p className="mt-2 text-sm text-muted">{status}</p> : null}
-      </section>
+        {status ? <p className="mt-2 text-xs text-muted">{status}</p> : null}
+      </details>
 
       {state.healthDays.length === 0 ? (
         <div className="mt-4">
@@ -210,6 +224,14 @@ function SummaryCard({
       </div>
     </article>
   )
+}
+
+function isIphone(): boolean {
+  if (typeof navigator === 'undefined') return false
+  const ua = navigator.userAgent
+  const classic = /iPad|iPhone|iPod/.test(ua)
+  const ipadOs = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1
+  return classic || ipadOs
 }
 
 function rangeStart(today: string, range: Range): string {
